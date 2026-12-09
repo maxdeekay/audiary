@@ -147,7 +147,8 @@ namespace backend.Migrations
 
                     b.HasIndex("AlbumId");
 
-                    b.HasIndex("CollectionId");
+                    b.HasIndex("CollectionId", "AlbumId")
+                        .IsUnique();
 
                     b.ToTable("CollectionAlbums");
                 });
@@ -168,9 +169,10 @@ namespace backend.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CollectionAlbumId");
-
                     b.HasIndex("TrackId");
+
+                    b.HasIndex("CollectionAlbumId", "TrackId")
+                        .IsUnique();
 
                     b.ToTable("FavouriteTracks");
                 });

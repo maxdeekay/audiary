@@ -22,6 +22,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<User>().HasIndex(u => u.Username).IsUnique();
         modelBuilder.Entity<User>().HasIndex(u => u.Email).IsUnique();
         modelBuilder.Entity<Album>().HasIndex(a => a.DeezerId).IsUnique();
+        modelBuilder.Entity<CollectionAlbum>().HasIndex(ca => new { ca.CollectionId, ca.AlbumId }).IsUnique();
+        modelBuilder.Entity<FavouriteTrack>().HasIndex(ft => new { ft.CollectionAlbumId, ft.TrackId }).IsUnique();
         modelBuilder.Entity<Follow>().HasKey(f => new { f.FollowerId, f.FollowingId });
 
         modelBuilder.Entity<Follow>()
