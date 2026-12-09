@@ -41,7 +41,7 @@ async function apiRequest<T>(options: RequestOptions): Promise<T> {
   const { method, path, body, headers: extraHeaders } = options;
 
   const headers: Record<string, string> = {
-    "Content-Type": "application/json",
+    ...(body !== undefined && { "Content-Type": "application/json" }),
     ...extraHeaders,
   };
 
@@ -50,26 +50,41 @@ async function apiRequest<T>(options: RequestOptions): Promise<T> {
     headers["Authorization"] = `Bearer ${token}`;
   }
 
-  const response = await fetch(`${BASE_URL}${path}`, {
-    method,
-    headers,
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${BASE_URL}${path}`, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch (error) {
+    // While offline the offline banner already says so.
+    if (navigator.onLine) {
+      toast.error("Unable to connect, please check your connection.");
+    }
+    throw error;
+  }
 
-  if (response.status === 401 && token) {
+  // A 401 from the login endpoint means bad credentials, not an expired session.
+  if (response.status === 401 && token && path !== "/api/users/login") {
     setAccessToken(null);
     window.location.href = "/auth?expired=true";
   }
 
   if (!response.ok) {
     const errorBody = await response.json().catch(() => null);
+    const backendMessage = (errorBody as { error?: string } | null)?.error;
     if (response.status === 503) {
-      const message =
-        (errorBody as { error?: string } | null)?.error ??
-        "Service is temporarily unavailable, please try again later.";
-      toast.error(message);
+      toast.error(
+        backendMessage ??
+          "Service is temporarily unavailable, please try again later.",
+      );
     } else if (response.status !== 401) {
-      toast.error("Something went wrong, please try again.");
+      // A 500 body only says "Internal server error", so only 4xx messages are shown.
+      toast.error(
+        (response.status < 500 && backendMessage) ||
+          "Something went wrong, please try again.",
+      );
     }
     throw new ApiError(response.status, response.statusText, errorBody);
   }

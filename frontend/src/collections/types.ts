@@ -13,7 +13,7 @@ export const CollectionContext = createContext<CollectionContextType | null>(
 export type CollectionSummary = {
   id: number;
   name: string;
-  description?: string;
+  description: string | null;
   albumCount: number;
   deezerIds: string[];
   createdAt: string;
@@ -22,7 +22,7 @@ export type CollectionSummary = {
 export type CollectionDetail = {
   id: number;
   name: string;
-  description?: string;
+  description: string | null;
   albums: CollectionAlbum[];
   createdAt: string;
 };
@@ -30,14 +30,14 @@ export type CollectionDetail = {
 export type CollectionAlbum = {
   id: number;
   albumId: number;
-  // Missing only for old albums that could not be matched to Deezer.
-  deezerId?: string;
+  // Null only for old albums that could not be matched to Deezer.
+  deezerId: string | null;
   title: string;
   artist: string;
-  coverUrl?: string;
-  genre?: string;
+  coverUrl: string | null;
+  genre: string | null;
   releaseYear: number;
-  rating?: number;
+  rating: number | null;
   position: number;
   addedAt: string;
 };
@@ -45,16 +45,16 @@ export type CollectionAlbum = {
 export type CollectionAlbumDetail = {
   id: number;
   albumId: number;
-  // Missing only for old albums that could not be matched to Deezer.
-  deezerId?: string;
+  // Null only for old albums that could not be matched to Deezer.
+  deezerId: string | null;
   title: string;
   artist: string;
-  coverUrl?: string;
-  genre?: string;
+  coverUrl: string | null;
+  genre: string | null;
   releaseYear: number;
-  rating?: number;
+  rating: number | null;
   position: number;
-  comment?: string;
+  comment: string | null;
   tracks: Track[];
   addedAt: string;
 };
@@ -63,6 +63,6 @@ export type Track = {
   id: number;
   title: string;
   position: number;
-  length?: number;
+  length: number | null;
   isFavourite: boolean;
 };

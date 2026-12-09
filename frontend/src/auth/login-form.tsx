@@ -63,7 +63,7 @@ export default function LoginForm() {
                   id="username"
                   aria-invalid={fieldState.invalid}
                   placeholder="Username"
-                  autoComplete="off"
+                  autoComplete="username"
                 />
                 {fieldState.invalid && (
                   <FieldError errors={[fieldState.error]} />
@@ -84,7 +84,7 @@ export default function LoginForm() {
                   id="password"
                   aria-invalid={fieldState.invalid}
                   placeholder="Password"
-                  autoComplete="off"
+                  autoComplete="current-password"
                 />
                 {fieldState.invalid && (
                   <FieldError errors={[fieldState.error]} />

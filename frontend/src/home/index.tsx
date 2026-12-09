@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import { getFeed, type FeedItem } from "@/api/feed";
 import { Spinner } from "@/components/ui/spinner";
+import ErrorState from "@/components/error-state";
 import FeedItemRow from "./feed-item";
 
 export default function Home() {
   const [items, setItems] = useState<FeedItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -13,6 +16,9 @@ export default function Home() {
       try {
         const data = await getFeed();
         if (!cancelled) setItems(data);
+      } catch {
+        // The API client already shows an error toast.
+        if (!cancelled) setHasError(true);
       } finally {
         if (!cancelled) setIsLoading(false);
       }
@@ -20,19 +26,29 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
+
+  function retry() {
+    setHasError(false);
+    setIsLoading(true);
+    setAttempt((a) => a + 1);
+  }
 
   if (isLoading) {
     return (
-      <div className="flex justify-center items-center min-h-[calc(100vh-9rem)]">
+      <div className="flex justify-center items-center min-h-full">
         <Spinner className="size-8" />
       </div>
     );
   }
 
+  if (hasError) {
+    return <ErrorState message="Couldn't load your feed." onRetry={retry} />;
+  }
+
   if (items.length === 0) {
     return (
-      <div className="flex flex-col gap-3 justify-center items-center min-h-[calc(100vh-9rem)] px-6">
+      <div className="flex flex-col gap-3 justify-center items-center min-h-full px-6">
         <p className="text-center">your feed is quiet</p>
         <p className="text-xs text-muted-foreground text-center">
           follow people to see what they're listening to

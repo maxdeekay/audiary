@@ -1,10 +1,12 @@
 import { useState, useEffect, useRef } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import { motion } from "motion/react";
 import { getCollection, deleteAlbumFromCollection } from "@/api/collections";
 import type { CollectionDetail as CollectionDetailType } from "./types";
 import AlbumCover from "@/search/album-cover";
+import { useCollections } from "./use-collections";
 import { Spinner } from "@/components/ui/spinner";
+import ErrorState from "@/components/error-state";
 import { Star, ArrowUpDown, Check, Minus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,11 +31,12 @@ const LONG_PRESS_DURATION = 1000;
 
 export default function CollectionDetail() {
   const { collectionId } = useParams<{ collectionId: string }>();
-  const navigate = useNavigate();
+  const { refresh: refreshCollections } = useCollections();
   const [collection, setCollection] = useState<CollectionDetailType | null>(
     null,
   );
   const [isLoading, setIsLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
   const [sortOption, setSortOption] = useState<SortOption>("date-desc");
   const [isEditMode, setIsEditMode] = useState(false);
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -58,17 +61,28 @@ export default function CollectionDetail() {
     : [];
 
   useEffect(() => {
-    async function fetchCollection() {
+    let cancelled = false;
+    (async () => {
       setIsLoading(true);
       try {
         const data = await getCollection(Number(collectionId));
-        setCollection(data);
+        if (!cancelled) setCollection(data);
+      } catch {
+        // The API client already shows an error toast.
+        if (!cancelled) setCollection(null);
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
-    }
-    fetchCollection();
-  }, [collectionId]);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [collectionId, attempt]);
+
+  function retry() {
+    setIsLoading(true);
+    setAttempt((a) => a + 1);
+  }
 
   const handlePressStart = () => {
     longPressTimer.current = setTimeout(() => {
@@ -83,24 +97,47 @@ export default function CollectionDetail() {
     }
   };
 
+  useEffect(
+    () => () => {
+      if (longPressTimer.current) clearTimeout(longPressTimer.current);
+    },
+    [],
+  );
+
   const handleDelete = async (albumId: number) => {
+    const removed = collection?.albums.find((a) => a.albumId === albumId);
     setCollection((prev) =>
       prev
         ? { ...prev, albums: prev.albums.filter((a) => a.albumId !== albumId) }
         : prev,
     );
-    await deleteAlbumFromCollection(Number(collectionId), albumId);
+    try {
+      await deleteAlbumFromCollection(Number(collectionId), albumId);
+    } catch {
+      if (removed) {
+        setCollection((prev) =>
+          prev ? { ...prev, albums: [...prev.albums, removed] } : prev,
+        );
+      }
+    } finally {
+      // Keep album counts and "already added" markers in sync.
+      refreshCollections();
+    }
   };
 
   if (isLoading) {
     return (
-      <div className="flex justify-center items-center min-h-[calc(100vh-5rem)]">
+      <div className="flex justify-center items-center min-h-full">
         <Spinner className="size-8" />
       </div>
     );
   }
 
-  if (!collection) return null;
+  if (!collection) {
+    return (
+      <ErrorState message="Couldn't load this collection." onRetry={retry} />
+    );
+  }
 
   return (
     <motion.div
@@ -163,7 +200,7 @@ export default function CollectionDetail() {
       )}
 
       {isEditMode && (
-        <div className="fixed bottom-25 left-1/2 -translate-x-1/2 z-50 pointer-events-none">
+        <div className="fixed bottom-[calc(5.25rem+max(env(safe-area-inset-bottom),1rem))] left-1/2 -translate-x-1/2 z-50 pointer-events-none">
           <Button
             variant="outline"
             size="sm"
@@ -179,36 +216,37 @@ export default function CollectionDetail() {
         {sortedAlbums.map((album) => (
           <div
             key={album.id}
-            className="flex gap-3 items-center rounded-lg border p-3 transition-colors h-19 cursor-pointer hover:bg-muted"
+            className="relative flex gap-3 items-center rounded-lg border p-3 transition-colors h-19 cursor-pointer hover:bg-muted"
             onMouseDown={handlePressStart}
             onMouseUp={handlePressEnd}
             onMouseLeave={handlePressEnd}
             onTouchStart={handlePressStart}
             onTouchEnd={handlePressEnd}
             onTouchMove={handlePressEnd}
-            onClick={() => {
-              if (!isEditMode) {
-                navigate(
-                  `/collections/${collectionId}/albums/${album.albumId}`,
-                );
-              }
-            }}
           >
-            <AlbumCover src={album.coverUrl!} alt={album.title} />
+            {/* The link covers the row and unmounts in edit mode, so a long press never navigates. */}
+            {!isEditMode && (
+              <Link
+                to={`/collections/${collectionId}/albums/${album.albumId}`}
+                aria-label={album.title}
+                draggable={false}
+                onContextMenu={(e) => e.preventDefault()}
+                className="absolute inset-0 rounded-lg [-webkit-touch-callout:none]"
+              />
+            )}
+            <AlbumCover src={album.coverUrl} alt={album.title} />
             <div className="flex flex-col min-w-0">
               <p className="font-medium truncate">{album.title}</p>
               <p className="text-sm text-muted-foreground truncate">
                 {album.artist}
-                {album.releaseYear && ` · ${album.releaseYear}`}
+                {album.releaseYear ? ` · ${album.releaseYear}` : ""}
               </p>
             </div>
             <div className="ml-auto flex flex-col gap-2 items-end justify-start shrink-0">
               {isEditMode ? (
                 <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDelete(album.albumId);
-                  }}
+                  aria-label={`Remove ${album.title}`}
+                  onClick={() => handleDelete(album.albumId)}
                   className="size-6 rounded-full bg-destructive flex items-center justify-center cursor-pointer"
                 >
                   <Minus className="size-4 text-white" />
@@ -218,7 +256,7 @@ export default function CollectionDetail() {
                   {album.rating !== null && (
                     <div className="flex gap-2 items-center">
                       <span className="font-medium">
-                        {album.rating?.toFixed(1)}
+                        {album.rating.toFixed(1)}
                       </span>
                       <Star className="size-6 fill-amber-300 text-amber-300" />
                     </div>

@@ -3,6 +3,7 @@ import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { Field, FieldError } from "@/components/ui/field";
 import { createCollection } from "@/api/collections";
 import { useCollections } from "./use-collections";
 
@@ -24,10 +25,15 @@ export default function CreateCollectionPanel({
   });
 
   async function onSubmit(data: CreateCollectionForm) {
-    await createCollection({
-      name: data.name.trim(),
-      description: data.description.trim() || undefined,
-    });
+    try {
+      await createCollection({
+        name: data.name.trim(),
+        description: data.description.trim() || undefined,
+      });
+    } catch {
+      // The API client already shows an error toast; keep the form open.
+      return;
+    }
     await refresh();
     onCreated();
   }
@@ -44,9 +50,19 @@ export default function CreateCollectionPanel({
         <Controller
           name="name"
           control={form.control}
-          rules={{ required: true }}
-          render={({ field }) => (
-            <Input {...field} placeholder="Name" autoFocus />
+          rules={{
+            validate: (v) => v.trim().length > 0 || "Name is required.",
+          }}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <Input
+                {...field}
+                aria-invalid={fieldState.invalid}
+                placeholder="Name"
+                autoFocus
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
           )}
         />
 

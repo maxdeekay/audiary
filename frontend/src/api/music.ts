@@ -4,10 +4,8 @@ export type MusicSearchResult = {
   deezerId: string;
   title: string;
   artist: string;
-  coverUrl?: string;
-  genre?: string;
-  releaseYear?: number;
-  trackCount?: number;
+  coverUrl: string | null;
+  trackCount: number | null;
 };
 
 export async function searchMusic(query: string) {

@@ -26,7 +26,7 @@ export default function FeedItemRow({ item }: { item: FeedItem }) {
 
   return (
     <div className="flex gap-3 items-start rounded-lg border p-3">
-      <AlbumCover src={item.albumCoverUrl ?? ""} alt={item.albumTitle ?? ""} />
+      <AlbumCover src={item.albumCoverUrl} alt={item.albumTitle ?? ""} />
 
       <div className="flex flex-col min-w-0 flex-1">
         <p className="text-sm leading-snug">

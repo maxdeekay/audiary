@@ -25,19 +25,24 @@ export default function PeopleTab() {
 
     setIsLoading(true);
 
+    // Ignore responses for queries the user has already typed past.
+    let cancelled = false;
     const timeout = setTimeout(async () => {
       try {
         const data = await searchUsers(query.trim());
-        setResults(data);
+        if (!cancelled) setResults(data);
       } catch {
         // The API client already shows an error toast.
-        setResults([]);
+        if (!cancelled) setResults([]);
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
     }, 400);
 
-    return () => clearTimeout(timeout);
+    return () => {
+      cancelled = true;
+      clearTimeout(timeout);
+    };
   }, [query]);
 
   async function toggleFollow(user: UserSearchResult) {
@@ -123,7 +128,7 @@ export default function PeopleTab() {
                   disabled={pendingIds.has(user.id)}
                   onClick={() => toggleFollow(user)}
                 >
-                  {user.isFollowing ? "Unfollow" : "Follow"}
+                  Follow
                 </Button>
               ) : (
                 <p className="ml-auto shrink-0 text-sm text-muted-foreground">

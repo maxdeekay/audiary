@@ -33,7 +33,7 @@ app is mobile-first and dark only.
   its provider in `collection-provider.tsx` and its hook in `use-collections.ts`. Keep context,
   provider and hook in separate files like these, because the react-refresh lint rule needs it.
   After changing a collection, call `refresh()`.
-- The signed-in user comes from `getUser()` in `src/lib/auth.ts`, not from context.
+- Auth state is read from the JWT in localStorage via `src/lib/auth.ts` (`isAuthenticated`, `isTokenExpired`), not from context.
 
 ## Routes and layout
 

@@ -10,6 +10,7 @@ import {
 import type { CollectionAlbumDetail, Track } from "./types";
 import AlbumCover from "@/search/album-cover";
 import { Spinner } from "@/components/ui/spinner";
+import ErrorState from "@/components/error-state";
 import { Star, Pencil } from "lucide-react";
 import {
   Drawer,
@@ -32,6 +33,7 @@ export default function AlbumDetail() {
   }>();
   const [album, setAlbum] = useState<CollectionAlbumDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
   const [drawerField, setDrawerField] = useState<"rating" | "comment" | null>(
     null,
   );
@@ -39,22 +41,33 @@ export default function AlbumDetail() {
   const [commentValue, setCommentValue] = useState("");
 
   useEffect(() => {
-    async function fetchCollectionAlbum() {
+    let cancelled = false;
+    (async () => {
       setIsLoading(true);
       try {
         const data = await getCollectionAlbum(
           Number(collectionId),
           Number(albumId),
         );
-        setAlbum(data);
+        if (!cancelled) setAlbum(data);
+      } catch {
+        // The API client already shows an error toast.
+        if (!cancelled) setAlbum(null);
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
-    }
-    fetchCollectionAlbum();
-  }, [collectionId, albumId]);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [collectionId, albumId, attempt]);
 
-  function toggleFavourite(track: Track) {
+  function retry() {
+    setIsLoading(true);
+    setAttempt((a) => a + 1);
+  }
+
+  async function toggleFavourite(track: Track) {
     if (!album) return;
 
     setAlbum(
@@ -69,9 +82,9 @@ export default function AlbumDetail() {
 
     try {
       if (track.isFavourite) {
-        deleteFavouriteTrack(album.id, track.id);
+        await deleteFavouriteTrack(album.id, track.id);
       } else {
-        addFavouriteTrack(album.id, track.id);
+        await addFavouriteTrack(album.id, track.id);
       }
     } catch {
       setAlbum(
@@ -93,46 +106,47 @@ export default function AlbumDetail() {
   }
 
   async function handleDrawerClose(open: boolean) {
-    if (!open && album) {
-      const update: {
-        rating?: number;
-        comment?: string;
-      } = {};
+    if (open) return;
+    // Close immediately; the save below is optimistic.
+    setDrawerField(null);
+    if (!album) return;
 
-      if (drawerField === "rating" && ratingValue !== album.rating)
-        update.rating = ratingValue;
+    const update: {
+      rating?: number;
+      comment?: string;
+    } = {};
 
-      if (drawerField === "comment" && commentValue !== (album.comment ?? "")) {
-        update.comment = commentValue;
-      }
+    // An unrated album opens the slider at 0; closing without moving it is not a rating.
+    if (drawerField === "rating" && ratingValue !== (album.rating ?? 0))
+      update.rating = ratingValue;
 
-      if (Object.keys(update).length > 0) {
-        setAlbum({ ...album, ...update });
-
-        try {
-          await updateCollectionAlbum(
-            Number(collectionId),
-            Number(albumId),
-            update,
-          );
-        } catch {
-          setAlbum(album);
-        }
-      }
-      setDrawerField(null);
+    if (drawerField === "comment" && commentValue !== (album.comment ?? "")) {
+      update.comment = commentValue;
     }
-    if (!open) setDrawerField(null);
+
+    if (Object.keys(update).length === 0) return;
+
+    const previous = { rating: album.rating, comment: album.comment };
+    setAlbum((prev) => prev && { ...prev, ...update });
+
+    try {
+      await updateCollectionAlbum(Number(collectionId), Number(albumId), update);
+    } catch {
+      setAlbum((prev) => prev && { ...prev, ...previous });
+    }
   }
 
   if (isLoading) {
     return (
-      <div className="flex justify-center items-center min-h-[calc(100vh-5rem)]">
+      <div className="flex justify-center items-center min-h-full">
         <Spinner className="size-8" />
       </div>
     );
   }
 
-  if (!album) return null;
+  if (!album) {
+    return <ErrorState message="Couldn't load this album." onRetry={retry} />;
+  }
 
   return (
     <>
@@ -198,9 +212,10 @@ export default function AlbumDetail() {
           <div className="flex gap-3">
             <AlbumCover
               src={
+                // Older albums may still store Cover Art Archive URLs (front-250); Deezer uses 250x250.
                 album.coverUrl
                   ?.replace("front-250", "front-500")
-                  .replace("/250x250-", "/500x500-") ?? ""
+                  .replace("/250x250-", "/500x500-")
               }
               alt={album.title}
               size="size-16"
@@ -217,7 +232,7 @@ export default function AlbumDetail() {
                   {album.rating !== null ? (
                     <>
                       <span className="font-medium">
-                        {album.rating?.toFixed(1)}
+                        {album.rating.toFixed(1)}
                       </span>
                       <Star className="size-6 text-yellow-300 fill-yellow-300" />
                     </>
@@ -232,7 +247,7 @@ export default function AlbumDetail() {
 
               <p className="text-sm text-muted-foreground truncate">
                 {album.artist}
-                {album.releaseYear && ` · ${album.releaseYear}`}
+                {album.releaseYear ? ` · ${album.releaseYear}` : ""}
               </p>
             </div>
           </div>
@@ -264,7 +279,7 @@ export default function AlbumDetail() {
                 </span>
                 <span className="flex-1 truncate">{track.title}</span>
 
-                {track.length && (
+                {!!track.length && (
                   <span className="text-sm text-muted-foreground">
                     {formatDuration(track.length)}
                   </span>
@@ -272,6 +287,8 @@ export default function AlbumDetail() {
 
                 <button
                   className="cursor-pointer"
+                  aria-label={`Favourite ${track.title}`}
+                  aria-pressed={track.isFavourite}
                   onClick={() => toggleFavourite(track)}
                 >
                   <Star

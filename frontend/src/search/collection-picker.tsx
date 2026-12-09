@@ -25,9 +25,13 @@ export default function CollectionPicker({
   async function handleSelect(collection: CollectionSummary) {
     if (!album) return;
     onOpenChange(false);
-    toast.success(`${album.title} added to ${collection.name}`);
-    await addAlbumToCollection(collection.id, album);
-    refresh();
+    try {
+      await addAlbumToCollection(collection.id, album);
+      toast.success(`${album.title} added to ${collection.name}`);
+      refresh();
+    } catch {
+      // The API client already shows an error toast.
+    }
   }
 
   return (
@@ -44,7 +48,7 @@ export default function CollectionPicker({
           )}
           {collections.map((collection) => {
             const alreadyAdded = album
-              ? (collection.deezerIds ?? []).includes(album.deezerId)
+              ? collection.deezerIds.includes(album.deezerId)
               : false;
             return (
               <button

@@ -16,18 +16,18 @@ export type FeedItem = {
   createdAt: string;
   userId: number;
   username: string;
-  collectionId?: number;
-  collectionName?: string;
-  collectionAlbumId?: number;
-  albumId?: number;
-  albumTitle?: string;
-  albumArtist?: string;
-  albumCoverUrl?: string;
-  releaseYear?: number;
-  rating?: number;
-  comment?: string;
-  targetUserId?: number;
-  targetUsername?: string;
+  collectionId: number | null;
+  collectionName: string | null;
+  collectionAlbumId: number | null;
+  albumId: number | null;
+  albumTitle: string | null;
+  albumArtist: string | null;
+  albumCoverUrl: string | null;
+  releaseYear: number | null;
+  rating: number | null;
+  comment: string | null;
+  targetUserId: number | null;
+  targetUsername: string | null;
 };
 
 export async function getFeed() {

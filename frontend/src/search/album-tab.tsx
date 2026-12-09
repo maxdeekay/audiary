@@ -23,19 +23,24 @@ export default function AlbumTab() {
 
     setIsLoading(true);
 
+    // Ignore responses for queries the user has already typed past.
+    let cancelled = false;
     const timeout = setTimeout(async () => {
       try {
         const data = await searchMusic(query.trim());
-        setResults(data);
+        if (!cancelled) setResults(data);
       } catch {
         // The API client already shows an error toast.
-        setResults([]);
+        if (!cancelled) setResults([]);
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
     }, 400);
 
-    return () => clearTimeout(timeout);
+    return () => {
+      cancelled = true;
+      clearTimeout(timeout);
+    };
   }, [query]);
 
   return (
@@ -81,28 +86,26 @@ export default function AlbumTab() {
               key={result.deezerId}
               className="flex gap-3 items-center rounded-lg border p-3"
             >
-              <AlbumCover src={result.coverUrl!} alt={result.title} />
+              <AlbumCover src={result.coverUrl} alt={result.title} />
               <div className="flex flex-col min-w-0">
                 <p className="font-medium break-words">{result.title}</p>
                 <p className="text-sm text-muted-foreground truncate">
                   {result.artist}
-                  {result.releaseYear && ` · ${result.releaseYear}`}
-                  {result.trackCount &&
-                    ` · ${result.trackCount} ${result.trackCount === 1 ? "track" : "tracks"}`}
+                  {result.trackCount
+                    ? ` · ${result.trackCount} ${result.trackCount === 1 ? "track" : "tracks"}`
+                    : ""}
                 </p>
               </div>
 
               <div className="flex gap-2 items-center ml-auto shrink-0">
-                {result.genre && (
-                  <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full shrink-0">
-                    {result.genre.charAt(0).toUpperCase() +
-                      result.genre.slice(1)}
-                  </span>
-                )}
-                <PlusCircle
+                <button
+                  type="button"
+                  aria-label={`Add ${result.title} to a collection`}
                   className="shrink-0 text-muted-foreground hover:text-foreground cursor-pointer"
                   onClick={() => setSelectedAlbum(result)}
-                />
+                >
+                  <PlusCircle />
+                </button>
               </div>
             </div>
           ))}

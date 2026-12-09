@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useCollections } from "./use-collections";
 import { Spinner } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
@@ -10,11 +10,10 @@ import { Disc3 } from "lucide-react";
 export default function Collections() {
   const { collections, isLoading } = useCollections();
   const [showForm, setShowForm] = useState(false);
-  const navigate = useNavigate();
 
   if (isLoading) {
     return (
-      <div className="flex justify-center items-center min-h-[calc(100vh-5rem)]">
+      <div className="flex justify-center items-center min-h-full">
         <Spinner className="size-8" />
       </div>
     );
@@ -63,9 +62,9 @@ export default function Collections() {
       )}
 
       {collections.map((collection) => (
-        <div
+        <Link
           key={collection.id}
-          onClick={() => navigate(`/collections/${collection.id}`)}
+          to={`/collections/${collection.id}`}
           className="flex items-center gap-3 rounded-lg border p-4 hover:bg-muted transition-colors cursor-pointer"
         >
           <Disc3 className="size-5 text-muted-foreground shrink-0" />
@@ -76,7 +75,7 @@ export default function Collections() {
               {collection.albumCount === 1 ? "album" : "albums"}
             </p>
           </div>
-        </div>
+        </Link>
       ))}
     </div>
   );

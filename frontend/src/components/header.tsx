@@ -10,6 +10,12 @@ const pageTitles: Record<string, string> = {
   "/profile": "Profile",
 };
 
+// /collections/:id/albums/:albumId goes up to its collection; /collections/:id goes up to the list.
+function parentPath(pathname: string) {
+  const segments = pathname.split("/").filter(Boolean);
+  return `/${segments.slice(0, segments.length > 2 ? 2 : 1).join("/")}`;
+}
+
 export default function Header() {
   const location = useLocation();
   const title =
@@ -28,7 +34,13 @@ export default function Header() {
             className="cursor-pointer"
             size="icon"
             variant="secondary"
-            onClick={() => navigate(-1)}
+            aria-label="Back"
+            onClick={() =>
+              // "default" means this page was opened directly, so there is no in-app history.
+              location.key === "default"
+                ? navigate(parentPath(location.pathname))
+                : navigate(-1)
+            }
           >
             <ArrowLeft className="size-4" />
           </Button>
@@ -37,6 +49,7 @@ export default function Header() {
       <h1 className="text-lg font-semibold">{title}</h1>
       <button
         className="cursor-pointer justify-self-end"
+        aria-label="Profile"
         onClick={() => navigate("/profile")}
       >
         <User

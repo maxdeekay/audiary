@@ -1,37 +1,26 @@
 import { getAccessToken } from "@/api/client";
 
-export function getUser(): { id: string; username: string } | null {
+type TokenPayload = { sub: string; username: string; exp: number };
+
+function getTokenPayload(): TokenPayload | null {
   const token = getAccessToken();
   if (!token) return null;
 
   try {
-    const payload = JSON.parse(atob(token.split(".")[1]));
-    return { id: payload.sub, username: payload.username };
+    // JWTs are base64url-encoded; atob only understands standard base64.
+    const base64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(atob(base64));
   } catch {
     return null;
   }
 }
 
 export function isAuthenticated(): boolean {
-  const token = getAccessToken();
-  if (!token) return false;
-
-  try {
-    const payload = JSON.parse(atob(token.split(".")[1]));
-    return payload.exp * 1000 > Date.now();
-  } catch {
-    return false;
-  }
+  const payload = getTokenPayload();
+  return !!payload && payload.exp * 1000 > Date.now();
 }
 
 export function isTokenExpired(): boolean {
-  const token = getAccessToken();
-  if (!token) return false;
-
-  try {
-    const payload = JSON.parse(atob(token.split(".")[1]));
-    return payload.exp * 1000 <= Date.now();
-  } catch {
-    return false;
-  }
+  const payload = getTokenPayload();
+  return !!payload && payload.exp * 1000 <= Date.now();
 }
