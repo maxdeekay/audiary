@@ -8,6 +8,7 @@ public class FeedItemResponse
 
     public required int UserId { get; set; }
     public required string Username { get; set; }
+    public string? AvatarUrl { get; set; }
 
     public int? CollectionId { get; set; }
     public string? CollectionName { get; set; }
@@ -25,4 +26,5 @@ public class FeedItemResponse
 
     public int? TargetUserId { get; set; }
     public string? TargetUsername { get; set; }
+    public string? TargetAvatarUrl { get; set; }
 }

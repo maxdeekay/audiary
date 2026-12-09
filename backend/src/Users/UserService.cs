@@ -143,6 +143,7 @@ public class UserService(AppDbContext db, IJwtService jwtService, ICollectionSer
             {
                 Id = f.Following.Id,
                 Username = f.Following.Username,
+                AvatarUrl = AvatarMapper.ToUrl(f.Following.Id, f.Following.Avatar != null ? f.Following.Avatar.UpdatedAt : null),
                 FollowedAt = f.CreatedAt
             })
             .ToListAsync();
@@ -167,6 +168,7 @@ public class UserService(AppDbContext db, IJwtService jwtService, ICollectionSer
             {
                 Id = u.Id,
                 Username = u.Username,
+                AvatarUrl = AvatarMapper.ToUrl(u.Id, u.Avatar != null ? u.Avatar.UpdatedAt : null),
                 IsFollowing = db.Follows.Any(f => f.FollowerId == userId && f.FollowingId == u.Id)
             })
             .ToListAsync();

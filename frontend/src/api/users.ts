@@ -4,12 +4,14 @@ import type { CollectionSummary } from "@/collections/types";
 export type UserSummary = {
   id: number;
   username: string;
+  avatarUrl: string | null;
   followedAt: string;
 };
 
 export type UserSearchResult = {
   id: number;
   username: string;
+  avatarUrl: string | null;
   isFollowing: boolean;
 };
 

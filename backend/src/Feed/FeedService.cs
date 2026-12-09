@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Data;
+using Avatars;
 
 namespace Feed;
 
@@ -30,6 +31,7 @@ public class FeedService(AppDbContext db) : IFeedService
                 CreatedAt = ae.CreatedAt,
                 UserId = ae.UserId,
                 Username = ae.User.Username,
+                AvatarUrl = AvatarMapper.ToUrl(ae.UserId, ae.User.Avatar != null ? ae.User.Avatar.UpdatedAt : null),
                 CollectionId = ae.CollectionAlbum != null ? ae.CollectionAlbum.CollectionId : null,
                 CollectionName = ae.CollectionAlbum != null ? ae.CollectionAlbum.Collection.Name : null,
                 CollectionAlbumId = ae.CollectionAlbumId,
@@ -42,6 +44,9 @@ public class FeedService(AppDbContext db) : IFeedService
                 Comment = ae.Comment,
                 TargetUserId = ae.TargetUserId,
                 TargetUsername = ae.TargetUser != null ? ae.TargetUser.Username : null,
+                TargetAvatarUrl = ae.TargetUser != null && ae.TargetUser.Avatar != null
+                    ? AvatarMapper.ToUrl(ae.TargetUser.Id, ae.TargetUser.Avatar.UpdatedAt)
+                    : null,
             }).ToListAsync();
     }
 }

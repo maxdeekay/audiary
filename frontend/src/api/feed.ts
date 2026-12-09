@@ -16,6 +16,7 @@ export type FeedItem = {
   createdAt: string;
   userId: number;
   username: string;
+  avatarUrl: string | null;
   collectionId: number | null;
   collectionName: string | null;
   collectionAlbumId: number | null;
@@ -28,6 +29,7 @@ export type FeedItem = {
   comment: string | null;
   targetUserId: number | null;
   targetUsername: string | null;
+  targetAvatarUrl: string | null;
 };
 
 export async function getFeed() {

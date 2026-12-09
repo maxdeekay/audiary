@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { Star, User } from "lucide-react";
+import { Star } from "lucide-react";
+import Avatar from "@/components/avatar";
 import AlbumCover from "@/search/album-cover";
 import { ActivityEventType, type FeedItem } from "@/api/feed";
 import { relativeTime } from "@/lib/relative-time";
@@ -11,9 +12,7 @@ export default function FeedItemRow({ item }: { item: FeedItem }) {
         to={`/users/${item.userId}`}
         className="flex gap-3 items-start rounded-lg border p-3 transition-colors hover:bg-muted"
       >
-        <div className="size-12 rounded-full bg-muted flex items-center justify-center shrink-0">
-          <User className="size-6 text-muted-foreground" />
-        </div>
+        <Avatar url={item.avatarUrl} />
 
         <div className="flex flex-col min-w-0 flex-1">
           <p className="text-sm leading-snug">
@@ -42,8 +41,9 @@ export default function FeedItemRow({ item }: { item: FeedItem }) {
           {/* Sits above the row's album link so the username opens the profile instead. */}
           <Link
             to={`/users/${item.userId}`}
-            className="relative font-medium hover:underline"
+            className="relative inline-flex items-center gap-1.5 align-middle font-medium hover:underline"
           >
+            <Avatar url={item.avatarUrl} size="xxs" />
             {item.username}
           </Link>{" "}
           {renderAction(item)}

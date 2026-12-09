@@ -3,6 +3,7 @@ import { apiUrl } from "@/api/client";
 import { cn } from "@/lib/utils";
 
 const sizes = {
+  xxs: { circle: "size-5", icon: "size-3" },
   xs: { circle: "size-9", icon: "size-5" },
   sm: { circle: "size-10", icon: "size-5" },
   md: { circle: "size-12", icon: "size-6" },

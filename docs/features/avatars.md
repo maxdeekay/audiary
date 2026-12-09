@@ -91,7 +91,7 @@ Following list, and opening your own Profile redirects there.
   avatar, updating straight after a change or removal. Done when: `/following` lists and unfollows
   as `/profile` did, `/profile` no longer exists in the code, and changing your avatar updates the
   header without a reload.
-- [ ] **3. Avatars everywhere else**: `avatarUrl` on search results, the Following list and feed
+- [x] **3. Avatars everywhere else**: `avatarUrl` on search results, the Following list and feed
   items (user and target user), shown in user rows, "started following" feed items and before the
   username on album events. Done when: each of those places shows the user's avatar, or the grey
   icon for a user without one.

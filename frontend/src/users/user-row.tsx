@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { User } from "lucide-react";
+import Avatar from "@/components/avatar";
 
 // Interactive children need `relative` to sit above the row's profile link.
 export default function UserRow({
   user,
   children,
 }: {
-  user: { id: number; username: string };
+  user: { id: number; username: string; avatarUrl: string | null };
   children?: ReactNode;
 }) {
   return (
@@ -17,9 +17,7 @@ export default function UserRow({
         aria-label={user.username}
         className="absolute inset-0 rounded-lg"
       />
-      <div className="size-10 rounded-full bg-muted flex items-center justify-center shrink-0">
-        <User className="size-5 text-muted-foreground" />
-      </div>
+      <Avatar url={user.avatarUrl} size="sm" />
       <p className="font-medium truncate">{user.username}</p>
       {children}
     </div>
