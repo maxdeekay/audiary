@@ -95,7 +95,7 @@ year-in-review will build on it later.
   link to the profile. The back button on another user's collection goes to the owner's profile.
   Done when: every one of those entry points opens the right profile, the profile's collections
   open read-only, and `/users/<own id>` lands on `/profile`. All checks pass.
-- [ ] **3. Add to my collection**: the button on another user's album page opens the collection
+- [x] **3. Add to my collection**: the button on another user's album page opens the collection
   picker, which disables the collections that already hold the album. Done when: as A, adding B's
   album puts it in the collection A chose, and reopening the picker shows that collection ticked.
   All checks pass.

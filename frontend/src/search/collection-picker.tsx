@@ -12,7 +12,7 @@ import { toast } from "sonner";
 import type { CollectionSummary } from "@/collections/types";
 
 type CollectionPickerProps = {
-  album: MusicSearchResult | null;
+  album: Pick<MusicSearchResult, "deezerId" | "title"> | null;
   onOpenChange: (open: boolean) => void;
 };
 
@@ -26,7 +26,7 @@ export default function CollectionPicker({
     if (!album) return;
     onOpenChange(false);
     try {
-      await addAlbumToCollection(collection.id, album);
+      await addAlbumToCollection(collection.id, album.deezerId);
       toast.success(`${album.title} added to ${collection.name}`);
       refresh();
     } catch {

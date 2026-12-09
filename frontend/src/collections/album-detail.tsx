@@ -11,7 +11,7 @@ import type { CollectionAlbumDetail, Track } from "./types";
 import AlbumCover from "@/search/album-cover";
 import { Spinner } from "@/components/ui/spinner";
 import ErrorState from "@/components/error-state";
-import { Star, Pencil } from "lucide-react";
+import { Star, Pencil, PlusCircle } from "lucide-react";
 import {
   Drawer,
   DrawerContent,
@@ -19,6 +19,8 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { Slider } from "@/components/ui/slider";
+import { Button } from "@/components/ui/button";
+import CollectionPicker from "@/search/collection-picker";
 
 function formatDuration(ms: number): string {
   const minutes = Math.floor(ms / 60000);
@@ -39,6 +41,7 @@ export default function AlbumDetail() {
   );
   const [ratingValue, setRatingValue] = useState(0);
   const [commentValue, setCommentValue] = useState("");
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -268,6 +271,18 @@ export default function AlbumDetail() {
             </div>
           </div>
 
+          {!album.isOwner && album.deezerId && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="self-start gap-1.5 cursor-pointer"
+              onClick={() => setIsPickerOpen(true)}
+            >
+              <PlusCircle className="size-4" />
+              Add to my collection
+            </Button>
+          )}
+
           {album.isOwner ? (
             <button
               className="flex items-center gap-2 w-full py-3 border-b border-border text-left group cursor-pointer"
@@ -333,6 +348,15 @@ export default function AlbumDetail() {
           </div>
         </div>
       </motion.div>
+
+      <CollectionPicker
+        album={
+          isPickerOpen && album.deezerId
+            ? { deezerId: album.deezerId, title: album.title }
+            : null
+        }
+        onOpenChange={setIsPickerOpen}
+      />
     </>
   );
 }

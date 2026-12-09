@@ -4,7 +4,6 @@ import type {
   CollectionDetail,
   CollectionAlbumDetail,
 } from "@/collections/types";
-import type { MusicSearchResult } from "./music";
 
 export async function getCollections() {
   return get<CollectionSummary[]>("/api/collections");
@@ -43,10 +42,10 @@ export async function updateCollectionAlbum(
 
 export async function addAlbumToCollection(
   collectionId: number,
-  album: MusicSearchResult,
+  deezerId: string,
 ) {
   return post<CollectionDetail>(`/api/collections/${collectionId}/albums`, {
-    deezerId: album.deezerId,
+    deezerId,
   });
 }
 
