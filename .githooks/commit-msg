@@ -1,0 +1,34 @@
+#!/bin/sh
+# Rejects a commit whose subject is not "type: Subject", or that has a body.
+# Enable once per clone: git config core.hooksPath .githooks
+
+subject=$(head -n 1 "$1")
+
+case "$subject" in
+  "Merge "* | "Revert "* | "fixup! "* | "squash! "*) exit 0 ;;
+esac
+
+fail() {
+  echo "commit-msg: $1" >&2
+  echo "  got:      $subject" >&2
+  echo "  expected: feat: Show favourite tracks on the album page" >&2
+  echo "  types:    feat fix refactor test docs chore" >&2
+  exit 1
+}
+
+printf '%s\n' "$subject" | grep -Eq '^(feat|fix|refactor|test|docs|chore): [A-Z0-9]' ||
+  fail "subject must be '<type>: <Subject>' with a capitalised subject"
+
+case "$subject" in
+  *.) fail "subject must not end with a period" ;;
+esac
+
+[ "${#subject}" -le 72 ] || fail "subject is ${#subject} characters; the limit is 72"
+
+if grep -Eiq '^Co-Authored-By:|Generated with' "$1"; then
+  fail "remove the attribution line"
+fi
+
+if tail -n +2 "$1" | grep -v '^#' | grep -q '[^[:space:]]'; then
+  fail "the message is the subject line only, with no body"
+fi
