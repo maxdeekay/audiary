@@ -23,7 +23,13 @@ entry, not to the album.
 
 **Follow**: a one-way link from one user (the follower) to another (the followed user).
 
-**Profile**: a user's page with their username, a Follow button and their collections.
+**Profile**: a user's page with their avatar, username and collections, and a Follow button when it
+is someone else's.
+
+**Following list**: the users you follow, on a page of its own.
+
+**Avatar**: a picture a user uploads to show next to their username. A user has at most one.
+Avoid: profile picture, profile photo.
 
 **Activity event**: a record that a user added an album, changed a rating, changed a comment or
 started following someone. There is at most one per collection entry and type, and one "started
