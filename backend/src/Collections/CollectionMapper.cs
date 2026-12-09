@@ -10,12 +10,13 @@ public static class CollectionMapper
             Name = collection.Name,
             Description = collection.Description,
             AlbumCount = collection.Albums.Count,
-            MusicBrainzIds = [.. collection.Albums.Select(a => a.Album.MusicBrainzId)],
+            MusicBrainzIds = [.. collection.Albums.Select(a => a.Album.MusicBrainzId).OfType<string>()],
+            DeezerIds = [.. collection.Albums.Select(a => a.Album.DeezerId).OfType<string>()],
             CreatedAt = collection.CreatedAt
         };
     }
 
-    public static CollectionDetailResponse ToDetail(Collection collection)
+    public static CollectionDetailResponse ToDetail(Collection collection, bool preferDeezer)
     {
         return new CollectionDetailResponse
         {
@@ -23,20 +24,21 @@ public static class CollectionMapper
             Name = collection.Name,
             Description = collection.Description,
             CreatedAt = collection.CreatedAt,
-            Albums = [.. collection.Albums.Select(ToAlbumResponse)]
+            Albums = [.. collection.Albums.Select(ca => ToAlbumResponse(ca, preferDeezer))]
         };
     }
 
-    public static CollectionAlbumResponse ToAlbumResponse(CollectionAlbum ca)
+    public static CollectionAlbumResponse ToAlbumResponse(CollectionAlbum ca, bool preferDeezer)
     {
         return new CollectionAlbumResponse
         {
             Id = ca.Id,
             AlbumId = ca.AlbumId,
             MusicBrainzId = ca.Album.MusicBrainzId,
+            DeezerId = ca.Album.DeezerId,
             Title = ca.Album.Title,
             Artist = ca.Album.Artist,
-            CoverUrl = ca.Album.CoverUrl,
+            CoverUrl = ca.Album.DisplayCoverUrl(preferDeezer),
             Genre = ca.Album.Genre,
             ReleaseYear = ca.Album.ReleaseYear,
             Rating = ca.Rating,
@@ -45,16 +47,17 @@ public static class CollectionMapper
         };
     }
 
-    public static CollectionAlbumDetailResponse ToAlbumDetail(CollectionAlbum ca)
+    public static CollectionAlbumDetailResponse ToAlbumDetail(CollectionAlbum ca, bool preferDeezer)
     {
         return new CollectionAlbumDetailResponse
         {
             Id = ca.Id,
             AlbumId = ca.AlbumId,
             MusicBrainzId = ca.Album.MusicBrainzId,
+            DeezerId = ca.Album.DeezerId,
             Title = ca.Album.Title,
             Artist = ca.Album.Artist,
-            CoverUrl = ca.Album.CoverUrl,
+            CoverUrl = ca.Album.DisplayCoverUrl(preferDeezer),
             Genre = ca.Album.Genre,
             ReleaseYear = ca.Album.ReleaseYear,
             Rating = ca.Rating,

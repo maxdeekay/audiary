@@ -44,7 +44,11 @@ export default function CollectionPicker({
           )}
           {collections.map((collection) => {
             const alreadyAdded = album
-              ? (collection.musicBrainzIds ?? []).includes(album.musicBrainzId)
+              ? album.deezerId
+                ? (collection.deezerIds ?? []).includes(album.deezerId)
+                : (collection.musicBrainzIds ?? []).includes(
+                    album.musicBrainzId ?? "",
+                  )
               : false;
             return (
               <button

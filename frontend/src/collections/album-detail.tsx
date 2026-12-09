@@ -197,7 +197,11 @@ export default function AlbumDetail() {
         <div className="flex flex-col gap-3 mx-2">
           <div className="flex gap-3">
             <AlbumCover
-              src={album.coverUrl?.replace("front-250", "front-500") ?? ""}
+              src={
+                album.coverUrl
+                  ?.replace("front-250", "front-500")
+                  .replace("/250x250-", "/500x500-") ?? ""
+              }
               alt={album.title}
               size="size-16"
             />

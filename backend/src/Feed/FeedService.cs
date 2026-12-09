@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Data;
+using Music;
 
 namespace Feed;
 
@@ -8,10 +10,12 @@ public interface IFeedService
     Task<List<FeedItemResponse>> GetUserFeed(int userId);
 }
 
-public class FeedService(AppDbContext db) : IFeedService
+public class FeedService(AppDbContext db, IOptions<MusicOptions> musicOptions) : IFeedService
 {
     public async Task<List<FeedItemResponse>> GetUserFeed(int userId)
     {
+        var preferDeezer = musicOptions.Value.UseDeezer;
+
         return await db.ActivityEvents
             .Where(ae =>
                 (ae.Type == ActivityEventType.StartedFollowing
@@ -36,7 +40,10 @@ public class FeedService(AppDbContext db) : IFeedService
                 AlbumId = ae.CollectionAlbum != null ? ae.CollectionAlbum.AlbumId : null,
                 AlbumTitle = ae.CollectionAlbum != null ? ae.CollectionAlbum.Album.Title : null,
                 AlbumArtist = ae.CollectionAlbum != null ? ae.CollectionAlbum.Album.Artist : null,
-                AlbumCoverUrl = ae.CollectionAlbum != null ? ae.CollectionAlbum.Album.CoverUrl : null,
+                AlbumCoverUrl = ae.CollectionAlbum == null ? null
+                    : preferDeezer && ae.CollectionAlbum.Album.DeezerCoverUrl != null
+                        ? ae.CollectionAlbum.Album.DeezerCoverUrl
+                        : ae.CollectionAlbum.Album.CoverUrl,
                 ReleaseYear = ae.CollectionAlbum != null ? ae.CollectionAlbum.Album.ReleaseYear : null,
                 Rating = ae.Rating,
                 Comment = ae.Comment,

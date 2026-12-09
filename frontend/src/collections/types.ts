@@ -16,6 +16,7 @@ export type CollectionSummary = {
   description?: string;
   albumCount: number;
   musicBrainzIds: string[];
+  deezerIds: string[];
   createdAt: string;
 };
 
@@ -30,7 +31,8 @@ export type CollectionDetail = {
 export type CollectionAlbum = {
   id: number;
   albumId: number;
-  musicBrainzId: string;
+  musicBrainzId?: string;
+  deezerId?: string;
   title: string;
   artist: string;
   coverUrl?: string;
@@ -44,7 +46,8 @@ export type CollectionAlbum = {
 export type CollectionAlbumDetail = {
   id: number;
   albumId: number;
-  musicBrainzId: string;
+  musicBrainzId?: string;
+  deezerId?: string;
   title: string;
   artist: string;
   coverUrl?: string;
