@@ -15,7 +15,7 @@ const CollectionDetail = lazy(
 const AlbumDetail = lazy(() => import("./collections/album-detail"));
 const Search = lazy(() => import("./search"));
 const Challenges = lazy(() => import("./challenges"));
-const Profile = lazy(() => import("./profile"));
+const Following = lazy(() => import("./following"));
 const UserProfile = lazy(() => import("./users"));
 
 export default function App() {
@@ -48,7 +48,7 @@ export default function App() {
               element={<AlbumDetail />}
             />
             <Route path="/challenges" element={<Challenges />} />
-            <Route path="/profile" element={<Profile />} />
+            <Route path="/following" element={<Following />} />
             <Route path="/users/:userId" element={<UserProfile />} />
           </Route>
 

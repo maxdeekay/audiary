@@ -1,13 +1,16 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { User, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import Avatar from "@/components/avatar";
+import { getCurrentUserId } from "@/lib/auth";
+import { useOwnAvatar } from "@/users/use-own-avatar";
 
 const pageTitles: Record<string, string> = {
   "/": "Home",
   "/search": "Search",
   "/collections": "Collections",
   "/challenges": "Challenges",
-  "/profile": "Profile",
+  "/following": "Following",
   "/users": "Profile",
 };
 
@@ -21,6 +24,7 @@ export default function Header({ backTo }: { backTo: string | null }) {
   const location = useLocation();
   const title = pageTitles[`/${location.pathname.split("/")[1]}`] ?? "";
   const navigate = useNavigate();
+  const { avatarUrl } = useOwnAvatar();
 
   return (
     <header
@@ -47,17 +51,11 @@ export default function Header({ backTo }: { backTo: string | null }) {
       </div>
       <h1 className="text-lg font-semibold">{title}</h1>
       <button
-        className="cursor-pointer justify-self-end"
+        className="cursor-pointer justify-self-end rounded-full"
         aria-label="Profile"
-        onClick={() => navigate("/profile")}
+        onClick={() => navigate(`/users/${getCurrentUserId()}`)}
       >
-        <User
-          className={
-            location.pathname === "/profile"
-              ? "text-primary"
-              : "text-muted-foreground"
-          }
-        />
+        <Avatar url={avatarUrl} size="xs" />
       </button>
     </header>
   );

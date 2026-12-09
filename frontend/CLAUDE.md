@@ -5,7 +5,7 @@ app is mobile-first and dark only.
 
 ## Shape of a feature
 
-- One folder per route under `src/` (`home/`, `search/`, `collections/`, `profile/`, ...), with the
+- One folder per route under `src/` (`home/`, `search/`, `collections/`, `following/`, ...), with the
   page in `index.tsx` and its parts beside it. Copy `src/home/` or `src/collections/`.
 - File names are kebab-case. Pages and app components use `export default function PascalCase`;
   hooks, providers and helpers use named exports.
@@ -29,10 +29,12 @@ app is mobile-first and dark only.
 
 ## State
 
-- The only shared state is the collections context. Its context lives in `collections/types.ts`,
-  its provider in `collection-provider.tsx` and its hook in `use-collections.ts`. Keep context,
-  provider and hook in separate files like these, because the react-refresh lint rule needs it.
-  After changing a collection, call `refresh()`.
+- Shared state is the collections context and your own avatar in the header. The collections
+  context lives in `collections/types.ts`, its provider in `collection-provider.tsx` and its hook
+  in `use-collections.ts`. Keep context, provider and hook in separate files like these, because
+  the react-refresh lint rule needs it.
+  After changing a collection, call `refresh()`. Your own avatar follows the same split in
+  `users/own-avatar-context.ts`; after changing it, call `setAvatarUrl()`.
 - Auth state is read from the JWT in localStorage via `src/lib/auth.ts` (`isAuthenticated`, `isTokenExpired`), not from context.
 
 ## Routes and layout

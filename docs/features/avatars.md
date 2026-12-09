@@ -86,7 +86,7 @@ Following list, and opening your own Profile redirects there.
   phone photo on your own Profile shows a 256×256 WebP with no EXIF, served with the caching
   headers; an SVG, a text file renamed `.jpg` and a 6 MB file are each rejected with a toast; Remove
   brings back the grey icon; another user's Profile shows their avatar and a Follow button.
-- [ ] **2. Following list and header**: the Following list moves to `/following`, linked from your
+- [x] **2. Following list and header**: the Following list moves to `/following`, linked from your
   own Profile; `/profile` is deleted; the header button goes to your own Profile and shows your
   avatar, updating straight after a change or removal. Done when: `/following` lists and unfollows
   as `/profile` did, `/profile` no longer exists in the code, and changing your avatar updates the

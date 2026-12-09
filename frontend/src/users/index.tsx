@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import Avatar from "@/components/avatar";
 import ErrorState from "@/components/error-state";
 import CollectionRow from "@/collections/collection-row";
 import { getCurrentUserId } from "@/lib/auth";
+import { useOwnAvatar } from "./use-own-avatar";
 import {
   followUser,
   getUserProfile,
@@ -24,6 +25,7 @@ export default function UserProfile() {
   const [isPending, setIsPending] = useState(false);
   const [isAvatarPending, setIsAvatarPending] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const { setAvatarUrl } = useOwnAvatar();
 
   useEffect(() => {
     let cancelled = false;
@@ -74,6 +76,7 @@ export default function UserProfile() {
     try {
       const avatarUrl = await update();
       setProfile((prev) => (prev ? { ...prev, avatarUrl } : prev));
+      setAvatarUrl(avatarUrl);
     } catch {
       // The API client already shows an error toast.
     } finally {
@@ -153,13 +156,23 @@ export default function UserProfile() {
           )}
         </div>
         {isSelf ? (
-          <input
-            ref={fileInput}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className="hidden"
-            onChange={handleAvatarPicked}
-          />
+          <>
+            <input
+              ref={fileInput}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              onChange={handleAvatarPicked}
+            />
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="ml-auto shrink-0"
+            >
+              <Link to="/following">Following</Link>
+            </Button>
+          </>
         ) : (
           <Button
             variant="outline"

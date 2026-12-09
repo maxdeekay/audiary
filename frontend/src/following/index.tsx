@@ -5,7 +5,7 @@ import ErrorState from "@/components/error-state";
 import UserRow from "@/users/user-row";
 import { getFollowing, unfollowUser, type UserSummary } from "@/api/users";
 
-export default function Profile() {
+export default function Following() {
   const [following, setFollowing] = useState<UserSummary[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
@@ -87,7 +87,6 @@ export default function Profile() {
 
   return (
     <div className="flex flex-col gap-4 py-4">
-      <h2 className="text-lg font-semibold">Following</h2>
       <div className="flex flex-col gap-3">
         {following.map((user) => (
           <UserRow key={user.id} user={user}>
