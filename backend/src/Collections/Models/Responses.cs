@@ -7,6 +7,7 @@ public class CollectionSummaryResponse
     public string? Description { get; set; }
     public int AlbumCount { get; set; }
     public List<string> MusicBrainzIds { get; set; } = [];
+    public List<string> DeezerIds { get; set; } = [];
     public required DateTime CreatedAt { get; set; }
 }
 
@@ -23,7 +24,8 @@ public class CollectionAlbumResponse
 {
     public int Id { get; set; }
     public int AlbumId { get; set; }
-    public required string MusicBrainzId { get; set; }
+    public string? MusicBrainzId { get; set; }
+    public string? DeezerId { get; set; }
     public required string Title { get; set; }
     public required string Artist { get; set; }
     public string? CoverUrl { get; set; }
@@ -38,7 +40,8 @@ public class CollectionAlbumDetailResponse
 {
     public int Id { get; set; }
     public int AlbumId { get; set; }
-    public required string MusicBrainzId { get; set; }
+    public string? MusicBrainzId { get; set; }
+    public string? DeezerId { get; set; }
     public required string Title { get; set; }
     public required string Artist { get; set; }
     public string? CoverUrl { get; set; }

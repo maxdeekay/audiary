@@ -3,15 +3,13 @@ using Exceptions;
 
 namespace Music;
 
-public record MusicBrainzTrackResult(string Title, int? Position, int? Length);
-
-public interface IMusicService
+public interface IMusicBrainzService
 {
     Task<List<MusicSearchResultDTO>> Search(string query);
-    Task<List<MusicBrainzTrackResult>> FetchTracks(string releaseId);
+    Task<List<MusicTrackResult>> FetchTracks(string releaseId);
 }
 
-public class MusicService(HttpClient http) : IMusicService
+public class MusicBrainzService(HttpClient http) : IMusicBrainzService
 {
     public async Task<List<MusicSearchResultDTO>> Search(string query)
     {
@@ -36,7 +34,7 @@ public class MusicService(HttpClient http) : IMusicService
             }).ToList();
     }
 
-    public async Task<List<MusicBrainzTrackResult>> FetchTracks(string releaseId)
+    public async Task<List<MusicTrackResult>> FetchTracks(string releaseId)
     {
         var response = await GetFromMusicBrainz<MusicBrainzReleaseResponse>(
             $"https://musicbrainz.org/ws/2/release/{releaseId}?inc=recordings&fmt=json"
@@ -44,7 +42,7 @@ public class MusicService(HttpClient http) : IMusicService
 
         return response?.Media?
             .SelectMany(m => m.Tracks ?? [])
-            .Select(t => new MusicBrainzTrackResult(t.Title, t.Position, t.Length))
+            .Select(t => new MusicTrackResult(t.Title, t.Position, t.Length))
             .ToList() ?? [];
     }
 
