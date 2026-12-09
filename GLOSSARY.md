@@ -23,8 +23,11 @@ entry, not to the album.
 
 **Follow**: a one-way link from one user (the follower) to another (the followed user).
 
+**Profile**: a user's page with their username, a Follow button and their collections.
+
 **Activity event**: a record that a user added an album, changed a rating, changed a comment or
-started following someone. There is at most one per user, album and type.
+started following someone. There is at most one per collection entry and type, and one "started
+following" event per followed user.
 
 **Feed**: the activity events of the users you follow, plus events about people who started
 following you, newest first.
