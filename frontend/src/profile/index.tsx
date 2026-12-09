@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import ErrorState from "@/components/error-state";
+import UserRow from "@/users/user-row";
 import { getFollowing, unfollowUser, type UserSummary } from "@/api/users";
 
 export default function Profile() {
@@ -90,24 +90,17 @@ export default function Profile() {
       <h2 className="text-lg font-semibold">Following</h2>
       <div className="flex flex-col gap-3">
         {following.map((user) => (
-          <div
-            key={user.id}
-            className="flex gap-3 items-center rounded-lg border p-3"
-          >
-            <div className="size-10 rounded-full bg-muted flex items-center justify-center shrink-0">
-              <User className="size-5 text-muted-foreground" />
-            </div>
-            <p className="font-medium truncate">{user.username}</p>
+          <UserRow key={user.id} user={user}>
             <Button
               variant="outline"
               size="sm"
-              className="ml-auto shrink-0 cursor-pointer"
+              className="relative ml-auto shrink-0 cursor-pointer"
               disabled={pendingIds.has(user.id)}
               onClick={() => handleUnfollow(user)}
             >
               Unfollow
             </Button>
-          </div>
+          </UserRow>
         ))}
       </div>
     </div>

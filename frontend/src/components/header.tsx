@@ -8,6 +8,7 @@ const pageTitles: Record<string, string> = {
   "/collections": "Collections",
   "/challenges": "Challenges",
   "/profile": "Profile",
+  "/users": "Profile",
 };
 
 // /collections/:id/albums/:albumId goes up to its collection; /collections/:id goes up to the list.
@@ -16,11 +17,9 @@ function parentPath(pathname: string) {
   return `/${segments.slice(0, segments.length > 2 ? 2 : 1).join("/")}`;
 }
 
-export default function Header() {
+export default function Header({ backTo }: { backTo: string | null }) {
   const location = useLocation();
-  const title =
-    pageTitles[location.pathname] ??
-    (location.pathname.startsWith("/collections") ? "Collections" : "");
+  const title = pageTitles[`/${location.pathname.split("/")[1]}`] ?? "";
   const navigate = useNavigate();
 
   return (
@@ -38,7 +37,7 @@ export default function Header() {
             onClick={() =>
               // "default" means this page was opened directly, so there is no in-app history.
               location.key === "default"
-                ? navigate(parentPath(location.pathname))
+                ? navigate(backTo ?? parentPath(location.pathname))
                 : navigate(-1)
             }
           >

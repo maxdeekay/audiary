@@ -3,6 +3,7 @@ using Exceptions;
 using Auth;
 using Data;
 using Feed;
+using Collections;
 
 namespace Users;
 
@@ -14,9 +15,10 @@ public interface IUserService
     Task UnFollow(int userId, int targetUserId);
     Task<List<UserSummaryResponse>> GetFollowing(int userId);
     Task<List<UserSearchResponse>> Search(int userId, string query);
+    Task<UserProfileResponse> GetProfile(int userId, int targetUserId);
 }
 
-public class UserService(AppDbContext db, IJwtService jwtService) : IUserService
+public class UserService(AppDbContext db, IJwtService jwtService, ICollectionService collectionService) : IUserService
 {
     // Verified against when the username is unknown, so both failures take as long as a real check.
     private static readonly string DummyHash = BCrypt.Net.BCrypt.HashPassword("audiary-dummy-password");
@@ -167,5 +169,23 @@ public class UserService(AppDbContext db, IJwtService jwtService) : IUserService
                 IsFollowing = db.Follows.Any(f => f.FollowerId == userId && f.FollowingId == u.Id)
             })
             .ToListAsync();
+    }
+
+    public async Task<UserProfileResponse> GetProfile(int userId, int targetUserId)
+    {
+        var user = await db.Users
+            .AsNoTracking()
+            .Where(u => u.Id == targetUserId)
+            .Select(u => new UserProfileResponse
+            {
+                Id = u.Id,
+                Username = u.Username,
+                IsFollowing = db.Follows.Any(f => f.FollowerId == userId && f.FollowingId == u.Id)
+            })
+            .FirstOrDefaultAsync()
+                ?? throw new NotFoundException("User not found");
+
+        user.Collections = await collectionService.GetAll(targetUserId);
+        return user;
     }
 }

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useOutletContext } from "react-router-dom";
 import { motion } from "motion/react";
 import { getCollection, deleteAlbumFromCollection } from "@/api/collections";
 import type { CollectionDetail as CollectionDetailType } from "./types";
@@ -40,6 +40,7 @@ export default function CollectionDetail() {
   const [sortOption, setSortOption] = useState<SortOption>("date-desc");
   const [isEditMode, setIsEditMode] = useState(false);
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const setBackTo = useOutletContext<(path: string | null) => void>();
 
   const sortedAlbums = collection
     ? [...collection.albums].sort((a, b) => {
@@ -78,6 +79,14 @@ export default function CollectionDetail() {
       cancelled = true;
     };
   }, [collectionId, attempt]);
+
+  const foreignOwnerId =
+    collection && !collection.isOwner ? collection.ownerId : null;
+  useEffect(() => {
+    if (foreignOwnerId === null) return;
+    setBackTo(`/users/${foreignOwnerId}`);
+    return () => setBackTo(null);
+  }, [foreignOwnerId, setBackTo]);
 
   function retry() {
     setIsLoading(true);
@@ -150,9 +159,12 @@ export default function CollectionDetail() {
       <div className="flex flex-col ml-2 mr-2">
         <h2 className="text-lg font-semibold">{collection.name}</h2>
         {!collection.isOwner && (
-          <p className="text-sm text-muted-foreground">
+          <Link
+            to={`/users/${collection.ownerId}`}
+            className="text-sm text-muted-foreground self-start hover:underline"
+          >
             {collection.ownerUsername}
-          </p>
+          </Link>
         )}
       </div>
       <div className="flex items-center justify-end ml-2">

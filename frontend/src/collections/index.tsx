@@ -1,11 +1,10 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { useCollections } from "./use-collections";
 import { Spinner } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import { AnimatePresence } from "motion/react";
 import CreateCollectionPanel from "./create-collection";
-import { Disc3 } from "lucide-react";
+import CollectionRow from "./collection-row";
 
 export default function Collections() {
   const { collections, isLoading } = useCollections();
@@ -62,20 +61,7 @@ export default function Collections() {
       )}
 
       {collections.map((collection) => (
-        <Link
-          key={collection.id}
-          to={`/collections/${collection.id}`}
-          className="flex items-center gap-3 rounded-lg border p-4 hover:bg-muted transition-colors cursor-pointer"
-        >
-          <Disc3 className="size-5 text-muted-foreground shrink-0" />
-          <div>
-            <h2 className="font-medium">{collection.name}</h2>
-            <p className="text-xs text-muted-foreground mt-1">
-              {collection.albumCount}{" "}
-              {collection.albumCount === 1 ? "album" : "albums"}
-            </p>
-          </div>
-        </Link>
+        <CollectionRow key={collection.id} collection={collection} />
       ))}
     </div>
   );

@@ -7,7 +7,10 @@ import { relativeTime } from "@/lib/relative-time";
 export default function FeedItemRow({ item }: { item: FeedItem }) {
   if (item.type === ActivityEventType.StartedFollowing) {
     return (
-      <div className="flex gap-3 items-start rounded-lg border p-3">
+      <Link
+        to={`/users/${item.userId}`}
+        className="flex gap-3 items-start rounded-lg border p-3 transition-colors hover:bg-muted"
+      >
         <div className="size-12 rounded-full bg-muted flex items-center justify-center shrink-0">
           <User className="size-6 text-muted-foreground" />
         </div>
@@ -21,7 +24,7 @@ export default function FeedItemRow({ item }: { item: FeedItem }) {
             {relativeTime(item.createdAt)}
           </p>
         </div>
-      </div>
+      </Link>
     );
   }
 
@@ -36,7 +39,13 @@ export default function FeedItemRow({ item }: { item: FeedItem }) {
 
       <div className="flex flex-col min-w-0 flex-1">
         <p className="text-sm leading-snug">
-          <span className="font-medium">{item.username}</span>{" "}
+          {/* Sits above the row's album link so the username opens the profile instead. */}
+          <Link
+            to={`/users/${item.userId}`}
+            className="relative font-medium hover:underline"
+          >
+            {item.username}
+          </Link>{" "}
           {renderAction(item)}
         </p>
 

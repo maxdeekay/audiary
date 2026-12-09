@@ -1,4 +1,5 @@
 import { get, post, remove } from "./client";
+import type { CollectionSummary } from "@/collections/types";
 
 export type UserSummary = {
   id: number;
@@ -11,6 +12,17 @@ export type UserSearchResult = {
   username: string;
   isFollowing: boolean;
 };
+
+export type UserProfile = {
+  id: number;
+  username: string;
+  isFollowing: boolean;
+  collections: CollectionSummary[];
+};
+
+export async function getUserProfile(userId: number) {
+  return get<UserProfile>(`/api/users/${userId}`);
+}
 
 export async function getFollowing() {
   return get<UserSummary[]>("/api/users/following");

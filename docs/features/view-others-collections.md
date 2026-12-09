@@ -89,7 +89,7 @@ year-in-review will build on it later.
   feed item opens B's album with B's rating, comment and filled stars, and nothing on it can be
   edited. Calling PATCH, DELETE or a favourite endpoint on B's data as A returns 404. All checks
   pass.
-- [ ] **2. Profiles**: `GET /api/users/{userId}` and the `/users/:userId` page, with the redirect
+- [x] **2. Profiles**: `GET /api/users/{userId}` and the `/users/:userId` page, with the redirect
   for your own id, the empty state and Follow/Unfollow. Feed usernames, "started following you",
   people search rows, Following rows and the owner's username on collection and album pages
   link to the profile. The back button on another user's collection goes to the owner's profile.

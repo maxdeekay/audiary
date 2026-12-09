@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { motion } from "motion/react";
 import {
   getCollectionAlbum,
@@ -258,9 +258,12 @@ export default function AlbumDetail() {
                 {album.releaseYear ? ` · ${album.releaseYear}` : ""}
               </p>
               {!album.isOwner && (
-                <p className="text-sm text-muted-foreground truncate">
+                <Link
+                  to={`/users/${album.ownerId}`}
+                  className="block text-sm text-muted-foreground truncate hover:underline"
+                >
                   {album.ownerUsername}
-                </p>
+                </Link>
               )}
             </div>
           </div>

@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { Outlet } from "react-router-dom";
 import { Toaster } from "sonner";
 import Header from "./header";
@@ -8,12 +8,15 @@ import { Spinner } from "./ui/spinner";
 import { CollectionProvider } from "@/collections/collection-provider";
 
 export default function Layout() {
+  // A page sets this when its back button should go somewhere other than its parent path.
+  const [backTo, setBackTo] = useState<string | null>(null);
+
   return (
     <CollectionProvider>
       {/* Side insets only matter in landscape on a notched iPhone (iOS ignores the manifest's
           portrait lock). Top and bottom are handled by the header and the bottom nav. */}
       <div className="flex flex-col h-dvh pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
-        <Header />
+        <Header backTo={backTo} />
         <OfflineBanner />
         <main className="flex-1 overflow-y-auto overflow-x-hidden px-2">
           {/* Pages are lazy-loaded; this keeps the header and nav on screen while one loads. */}
@@ -24,7 +27,7 @@ export default function Layout() {
               </div>
             }
           >
-            <Outlet />
+            <Outlet context={setBackTo} />
           </Suspense>
         </main>
         <BottomNav />

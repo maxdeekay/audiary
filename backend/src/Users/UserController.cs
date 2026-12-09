@@ -55,4 +55,11 @@ public class UserController(IUserService userService) : ControllerBase
         var userId = User.GetUserId();
         return await userService.Search(userId, query);
     }
+
+    [HttpGet("{targetUserId:int}")]
+    public async Task<UserProfileResponse> GetProfile(int targetUserId)
+    {
+        var userId = User.GetUserId();
+        return await userService.GetProfile(userId, targetUserId);
+    }
 }

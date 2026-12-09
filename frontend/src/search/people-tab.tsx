@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
-import { Search as SearchIcon, User } from "lucide-react";
+import { Search as SearchIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import UserRow from "@/users/user-row";
 import {
   searchUsers,
   followUser,
@@ -112,19 +113,12 @@ export default function PeopleTab() {
       {!isLoading && results.length > 0 && (
         <div className="flex flex-col gap-3">
           {results.map((user) => (
-            <div
-              key={user.id}
-              className="flex gap-3 items-center rounded-lg border p-3"
-            >
-              <div className="size-10 rounded-full bg-muted flex items-center justify-center shrink-0">
-                <User className="size-5 text-muted-foreground" />
-              </div>
-              <p className="font-medium truncate">{user.username}</p>
+            <UserRow key={user.id} user={user}>
               {!user.isFollowing ? (
                 <Button
                   variant="outline"
                   size="sm"
-                  className="ml-auto shrink-0 cursor-pointer"
+                  className="relative ml-auto shrink-0 cursor-pointer"
                   disabled={pendingIds.has(user.id)}
                   onClick={() => toggleFollow(user)}
                 >
@@ -135,7 +129,7 @@ export default function PeopleTab() {
                   Following
                 </p>
               )}
-            </div>
+            </UserRow>
           ))}
         </div>
       )}

@@ -24,3 +24,8 @@ export function isTokenExpired(): boolean {
   const payload = getTokenPayload();
   return !!payload && payload.exp * 1000 <= Date.now();
 }
+
+export function getCurrentUserId(): number | null {
+  const payload = getTokenPayload();
+  return payload ? Number(payload.sub) : null;
+}
