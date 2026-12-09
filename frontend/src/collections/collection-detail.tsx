@@ -85,6 +85,7 @@ export default function CollectionDetail() {
   }
 
   const handlePressStart = () => {
+    if (!collection?.isOwner) return;
     longPressTimer.current = setTimeout(() => {
       setIsEditMode(true);
     }, LONG_PRESS_DURATION);
@@ -146,8 +147,13 @@ export default function CollectionDetail() {
       transition={{ duration: 0.2 }}
       className="flex flex-col gap-2 mt-2"
     >
-      <div className="flex items-center ml-2 mr-2">
+      <div className="flex flex-col ml-2 mr-2">
         <h2 className="text-lg font-semibold">{collection.name}</h2>
+        {!collection.isOwner && (
+          <p className="text-sm text-muted-foreground">
+            {collection.ownerUsername}
+          </p>
+        )}
       </div>
       <div className="flex items-center justify-end ml-2">
         {collection.description && (

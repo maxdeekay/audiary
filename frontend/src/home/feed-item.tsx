@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { Star, User } from "lucide-react";
 import AlbumCover from "@/search/album-cover";
 import { ActivityEventType, type FeedItem } from "@/api/feed";
@@ -25,7 +26,12 @@ export default function FeedItemRow({ item }: { item: FeedItem }) {
   }
 
   return (
-    <div className="flex gap-3 items-start rounded-lg border p-3">
+    <div className="relative flex gap-3 items-start rounded-lg border p-3 transition-colors hover:bg-muted">
+      <Link
+        to={`/collections/${item.collectionId}/albums/${item.albumId}`}
+        aria-label={item.albumTitle ?? "Album"}
+        className="absolute inset-0 rounded-lg"
+      />
       <AlbumCover src={item.albumCoverUrl} alt={item.albumTitle ?? ""} />
 
       <div className="flex flex-col min-w-0 flex-1">

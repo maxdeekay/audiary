@@ -82,7 +82,7 @@ year-in-review will build on it later.
 
 ## Phases
 
-- [ ] **1. Read another user's album from the feed**: the two collection reads accept any owner
+- [x] **1. Read another user's album from the feed**: the two collection reads accept any owner
   and return `ownerId`, `ownerUsername` and `isOwner`, while writes stay owner-only. Album feed
   items link to the album page. The collection and album pages become read-only when `isOwner` is
   false and show the owner's username as plain text. Done when: as user A, tapping user B's album

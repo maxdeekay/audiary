@@ -67,19 +67,22 @@ public class CollectionService(AppDbContext db, IDeezerService deezer) : ICollec
     {
         var collection = await db.Collections
             .AsNoTracking()
-            .Where(c => c.Id == collectionId && c.UserId == userId)
+            .Where(c => c.Id == collectionId)
+            .Include(c => c.User)
             .Include(c => c.Albums.OrderByDescending(ca => ca.AddedAt))
                 .ThenInclude(ca => ca.Album)
             .FirstOrDefaultAsync()
                 ?? throw new NotFoundException("Collection not found");
 
-        return CollectionMapper.ToDetail(collection);
+        return CollectionMapper.ToDetail(collection, userId);
     }
 
     public async Task<CollectionAlbumDetailResponse> GetCollectionAlbum(int collectionId, int albumId, int userId)
     {
         var collectionAlbum = await db.CollectionAlbums
-            .Where(ca => ca.CollectionId == collectionId && ca.AlbumId == albumId && ca.Collection.UserId == userId)
+            .Where(ca => ca.CollectionId == collectionId && ca.AlbumId == albumId)
+            .Include(ca => ca.Collection)
+                .ThenInclude(c => c.User)
             .Include(ca => ca.Album)
                 .ThenInclude(a => a.Tracks)
             .Include(ca => ca.FavouriteTracks)
@@ -90,8 +93,12 @@ public class CollectionService(AppDbContext db, IDeezerService deezer) : ICollec
         if (album.DeezerId is not null && (album.Tracks is null || album.Tracks.Count == 0))
             await FetchMissingTracks(album, album.DeezerId);
 
-        return CollectionMapper.ToAlbumDetail(collectionAlbum);
+        return CollectionMapper.ToAlbumDetail(collectionAlbum, userId);
     }
+
+    // Writes look entries up through this, so another user's entry is never found.
+    private IQueryable<CollectionAlbum> OwnCollectionAlbums(int userId) =>
+        db.CollectionAlbums.Where(ca => ca.Collection.UserId == userId);
 
     private async Task FetchMissingTracks(Album album, string deezerId)
     {
@@ -213,8 +220,8 @@ public class CollectionService(AppDbContext db, IDeezerService deezer) : ICollec
 
     public async Task DeleteAlbum(int collectionId, int albumId, int userId)
     {
-        var collectionAlbum = await db.CollectionAlbums
-            .FirstOrDefaultAsync(ca => ca.CollectionId == collectionId && ca.AlbumId == albumId && ca.Collection.UserId == userId)
+        var collectionAlbum = await OwnCollectionAlbums(userId)
+            .FirstOrDefaultAsync(ca => ca.CollectionId == collectionId && ca.AlbumId == albumId)
                 ?? throw new NotFoundException("No collectionAlbum found");
 
         db.CollectionAlbums.Remove(collectionAlbum);
@@ -228,8 +235,8 @@ public class CollectionService(AppDbContext db, IDeezerService deezer) : ICollec
 
     public async Task UpdateCollectionAlbum(int collectionId, int albumId, UpdateCollectionAlbumRequest request, int userId)
     {
-        var collectionAlbum = await db.CollectionAlbums
-            .FirstOrDefaultAsync(ca => ca.CollectionId == collectionId && ca.AlbumId == albumId && ca.Collection.UserId == userId)
+        var collectionAlbum = await OwnCollectionAlbums(userId)
+            .FirstOrDefaultAsync(ca => ca.CollectionId == collectionId && ca.AlbumId == albumId)
                 ?? throw new NotFoundException("Album not found in collection");
 
         if (request.Rating is < 0 or > 10)
@@ -306,9 +313,9 @@ public class CollectionService(AppDbContext db, IDeezerService deezer) : ICollec
 
     public async Task AddFavouriteTrack(int collectionAlbumId, int trackId, int userId)
     {
-        var collectionAlbum = await db.CollectionAlbums
+        var collectionAlbum = await OwnCollectionAlbums(userId)
             .Include(ca => ca.FavouriteTracks)
-            .FirstOrDefaultAsync(ca => ca.Id == collectionAlbumId && ca.Collection.UserId == userId)
+            .FirstOrDefaultAsync(ca => ca.Id == collectionAlbumId)
                 ?? throw new NotFoundException("No collectionAlbum found");
 
         var trackOnAlbum = await db.Tracks.AnyAsync(t => t.Id == trackId && t.AlbumId == collectionAlbum.AlbumId);
@@ -324,9 +331,9 @@ public class CollectionService(AppDbContext db, IDeezerService deezer) : ICollec
 
     public async Task DeleteFavouriteTrack(int collectionAlbumId, int trackId, int userId)
     {
-        var collectionAlbum = await db.CollectionAlbums
+        var collectionAlbum = await OwnCollectionAlbums(userId)
             .Include(ca => ca.FavouriteTracks)
-            .FirstOrDefaultAsync(ca => ca.Id == collectionAlbumId && ca.Collection.UserId == userId)
+            .FirstOrDefaultAsync(ca => ca.Id == collectionAlbumId)
                 ?? throw new NotFoundException("No collectionAlbum found");
 
         var favouriteTrack = collectionAlbum.FavouriteTracks.FirstOrDefault(ft => ft.TrackId == trackId)

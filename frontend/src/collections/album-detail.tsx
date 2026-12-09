@@ -148,6 +148,13 @@ export default function AlbumDetail() {
     return <ErrorState message="Couldn't load this album." onRetry={retry} />;
   }
 
+  const ratingBadge = album.rating !== null && (
+    <>
+      <span className="font-medium">{album.rating.toFixed(1)}</span>
+      <Star className="size-6 text-yellow-300 fill-yellow-300" />
+    </>
+  );
+
   return (
     <>
       {/* Rating drawer */}
@@ -225,46 +232,60 @@ export default function AlbumDetail() {
                 <h2 className="text-xl font-semibold break-words min-w-0">
                   {album.title}
                 </h2>
-                <button
-                  className="flex gap-2 items-center shrink-0 cursor-pointer"
-                  onClick={() => openDrawer("rating")}
-                >
-                  {album.rating !== null ? (
-                    <>
-                      <span className="font-medium">
-                        {album.rating.toFixed(1)}
-                      </span>
-                      <Star className="size-6 text-yellow-300 fill-yellow-300" />
-                    </>
-                  ) : (
-                    <>
-                      <span>Rate</span>
-                      <Star className="size-6" />
-                    </>
-                  )}
-                </button>
+                {album.isOwner ? (
+                  <button
+                    className="flex gap-2 items-center shrink-0 cursor-pointer"
+                    onClick={() => openDrawer("rating")}
+                  >
+                    {ratingBadge || (
+                      <>
+                        <span>Rate</span>
+                        <Star className="size-6" />
+                      </>
+                    )}
+                  </button>
+                ) : (
+                  ratingBadge && (
+                    <div className="flex gap-2 items-center shrink-0">
+                      {ratingBadge}
+                    </div>
+                  )
+                )}
               </div>
 
               <p className="text-sm text-muted-foreground truncate">
                 {album.artist}
                 {album.releaseYear ? ` · ${album.releaseYear}` : ""}
               </p>
+              {!album.isOwner && (
+                <p className="text-sm text-muted-foreground truncate">
+                  {album.ownerUsername}
+                </p>
+              )}
             </div>
           </div>
 
-          <button
-            className="flex items-center gap-2 w-full py-3 border-b border-border text-left group cursor-pointer"
-            onClick={() => openDrawer("comment")}
-          >
-            {album.comment ? (
-              <p className="text-sm text-muted-foreground">{album.comment}</p>
-            ) : (
-              <span className="text-sm text-muted-foreground">
-                Add a comment...
-              </span>
-            )}
-            <Pencil className="size-3.5 text-muted-foreground shrink-0 ml-auto" />
-          </button>
+          {album.isOwner ? (
+            <button
+              className="flex items-center gap-2 w-full py-3 border-b border-border text-left group cursor-pointer"
+              onClick={() => openDrawer("comment")}
+            >
+              {album.comment ? (
+                <p className="text-sm text-muted-foreground">{album.comment}</p>
+              ) : (
+                <span className="text-sm text-muted-foreground">
+                  Add a comment...
+                </span>
+              )}
+              <Pencil className="size-3.5 text-muted-foreground shrink-0 ml-auto" />
+            </button>
+          ) : (
+            album.comment && (
+              <p className="w-full py-3 border-b border-border text-sm text-muted-foreground">
+                {album.comment}
+              </p>
+            )
+          )}
 
           {/* Track List */}
           <div className="flex flex-col">
@@ -285,16 +306,25 @@ export default function AlbumDetail() {
                   </span>
                 )}
 
-                <button
-                  className="cursor-pointer"
-                  aria-label={`Favourite ${track.title}`}
-                  aria-pressed={track.isFavourite}
-                  onClick={() => toggleFavourite(track)}
-                >
-                  <Star
-                    className={`size-5 ${track.isFavourite ? "text-yellow-300 fill-yellow-300" : "text-muted-foreground"}`}
-                  />
-                </button>
+                {album.isOwner ? (
+                  <button
+                    className="cursor-pointer"
+                    aria-label={`Favourite ${track.title}`}
+                    aria-pressed={track.isFavourite}
+                    onClick={() => toggleFavourite(track)}
+                  >
+                    <Star
+                      className={`size-5 ${track.isFavourite ? "text-yellow-300 fill-yellow-300" : "text-muted-foreground"}`}
+                    />
+                  </button>
+                ) : (
+                  track.isFavourite && (
+                    <Star
+                      className="size-5 text-yellow-300 fill-yellow-300"
+                      aria-label="Favourite track"
+                    />
+                  )
+                )}
               </div>
             ))}
           </div>

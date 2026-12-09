@@ -15,11 +15,14 @@ public static class CollectionMapper
         };
     }
 
-    public static CollectionDetailResponse ToDetail(Collection collection)
+    public static CollectionDetailResponse ToDetail(Collection collection, int currentUserId)
     {
         return new CollectionDetailResponse
         {
             Id = collection.Id,
+            OwnerId = collection.UserId,
+            OwnerUsername = collection.User.Username,
+            IsOwner = collection.UserId == currentUserId,
             Name = collection.Name,
             Description = collection.Description,
             CreatedAt = collection.CreatedAt,
@@ -45,11 +48,14 @@ public static class CollectionMapper
         };
     }
 
-    public static CollectionAlbumDetailResponse ToAlbumDetail(CollectionAlbum ca)
+    public static CollectionAlbumDetailResponse ToAlbumDetail(CollectionAlbum ca, int currentUserId)
     {
         return new CollectionAlbumDetailResponse
         {
             Id = ca.Id,
+            OwnerId = ca.Collection.UserId,
+            OwnerUsername = ca.Collection.User.Username,
+            IsOwner = ca.Collection.UserId == currentUserId,
             AlbumId = ca.AlbumId,
             DeezerId = ca.Album.DeezerId,
             Title = ca.Album.Title,

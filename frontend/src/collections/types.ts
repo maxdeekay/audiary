@@ -21,6 +21,9 @@ export type CollectionSummary = {
 
 export type CollectionDetail = {
   id: number;
+  ownerId: number;
+  ownerUsername: string;
+  isOwner: boolean;
   name: string;
   description: string | null;
   albums: CollectionAlbum[];
@@ -44,6 +47,9 @@ export type CollectionAlbum = {
 
 export type CollectionAlbumDetail = {
   id: number;
+  ownerId: number;
+  ownerUsername: string;
+  isOwner: boolean;
   albumId: number;
   // Null only for old albums that could not be matched to Deezer.
   deezerId: string | null;
