@@ -88,3 +88,40 @@
         @apply bg-background text-foreground;
     }
 }
+
+/* ---------- Installed-app (PWA) behaviour ---------- */
+html {
+    color-scheme: dark;
+    /* Keep text size when the phone rotates. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+html,
+body {
+    /* Layout is a fixed h-dvh frame and only <main> scrolls, so the page itself must not bounce
+       or trigger Android's pull-to-refresh. */
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+    /* No iOS long-press callout (copy/share/preview) on links and images. */
+    -webkit-touch-callout: none;
+}
+main {
+    /* Don't hand a finished scroll on to the page (that would bounce the whole frame). */
+    overscroll-behavior-y: contain;
+}
+/* The app is user-select: none (App.css), but text fields must stay selectable and editable. */
+input,
+textarea,
+[contenteditable="true"] {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+}
+/* Drawers sit against the screen edges, so keep their content clear of the status bar (the
+   status bar is black-translucent) and the home indicator. */
+[data-slot="drawer-content"][data-vaul-drawer-direction="top"] {
+    padding-top: env(safe-area-inset-top);
+}
+[data-slot="drawer-content"][data-vaul-drawer-direction="bottom"] {
+    padding-bottom: env(safe-area-inset-bottom);
+}

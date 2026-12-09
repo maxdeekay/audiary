@@ -17,7 +17,8 @@ export default function BottomNav() {
   }
 
   return (
-    <nav className="shrink-0 border-t bg-background pb-4">
+    // Clear the home indicator on iPhone; keep the old 1rem where there is no inset.
+    <nav className="shrink-0 border-t bg-background pb-[max(env(safe-area-inset-bottom),1rem)]">
       <div className="flex justify-around mt-2 h-14">
         {links.map(({ to, icon: Icon, label }) => (
           <Link

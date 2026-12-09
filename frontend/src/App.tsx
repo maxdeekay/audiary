@@ -1,46 +1,59 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
-import Auth from "./auth";
 import Home from "./home";
-import Collections from "./collections";
-import CollectionDetail from "./collections/collection-detail";
-import AlbumDetail from "./collections/album-detail";
-import Search from "./search";
-import Challenges from "./challenges";
-import Profile from "./profile";
 import ProtectedRoute from "./components/protected-route";
 import Layout from "./components/layout";
+import { Spinner } from "./components/ui/spinner";
 import "./App.css";
+
+const Auth = lazy(() => import("./auth"));
+const Collections = lazy(() => import("./collections"));
+const CollectionDetail = lazy(
+  () => import("./collections/collection-detail"),
+);
+const AlbumDetail = lazy(() => import("./collections/album-detail"));
+const Search = lazy(() => import("./search"));
+const Challenges = lazy(() => import("./challenges"));
+const Profile = lazy(() => import("./profile"));
 
 export default function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route
-          element={
-            <ProtectedRoute>
-              <Layout />
-            </ProtectedRoute>
-          }
-        >
-          <Route path="/" element={<Home />} />
-          <Route path="/search" element={<Search />} />
-          <Route path="/collections" element={<Collections />} />
+      <Suspense
+        fallback={
+          <div className="flex justify-center items-center h-dvh">
+            <Spinner className="size-8" />
+          </div>
+        }
+      >
+        <Routes>
           <Route
-            path="/collections/:collectionId"
-            element={<CollectionDetail />}
-          />
-          <Route
-            path="/collections/:collectionId/albums/:albumId"
-            element={<AlbumDetail />}
-          />
-          <Route path="/challenges" element={<Challenges />} />
-          <Route path="/profile" element={<Profile />} />
-        </Route>
+            element={
+              <ProtectedRoute>
+                <Layout />
+              </ProtectedRoute>
+            }
+          >
+            <Route path="/" element={<Home />} />
+            <Route path="/search" element={<Search />} />
+            <Route path="/collections" element={<Collections />} />
+            <Route
+              path="/collections/:collectionId"
+              element={<CollectionDetail />}
+            />
+            <Route
+              path="/collections/:collectionId/albums/:albumId"
+              element={<AlbumDetail />}
+            />
+            <Route path="/challenges" element={<Challenges />} />
+            <Route path="/profile" element={<Profile />} />
+          </Route>
 
-        <Route path="/auth" element={<Auth />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+          <Route path="/auth" element={<Auth />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

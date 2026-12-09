@@ -1,16 +1,31 @@
+import { Suspense } from "react";
 import { Outlet } from "react-router-dom";
 import { Toaster } from "sonner";
 import Header from "./header";
 import BottomNav from "./bottom-nav";
+import OfflineBanner from "./offline-banner";
+import { Spinner } from "./ui/spinner";
 import { CollectionProvider } from "@/collections/collection-provider";
 
 export default function Layout() {
   return (
     <CollectionProvider>
-      <div className="flex flex-col h-dvh">
+      {/* Side insets only matter in landscape on a notched iPhone (iOS ignores the manifest's
+          portrait lock). Top and bottom are handled by the header and the bottom nav. */}
+      <div className="flex flex-col h-dvh pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
         <Header />
+        <OfflineBanner />
         <main className="flex-1 overflow-y-auto overflow-x-hidden px-2">
-          <Outlet />
+          {/* Pages are lazy-loaded; this keeps the header and nav on screen while one loads. */}
+          <Suspense
+            fallback={
+              <div className="flex justify-center items-center min-h-full">
+                <Spinner className="size-8" />
+              </div>
+            }
+          >
+            <Outlet />
+          </Suspense>
         </main>
         <BottomNav />
       </div>
