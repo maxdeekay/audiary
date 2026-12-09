@@ -1,7 +1,6 @@
 services:
   db:
     image: postgres:17
-    restart: always
     environment:
       POSTGRES_DB: audiary_db
       POSTGRES_USER: audiary_user

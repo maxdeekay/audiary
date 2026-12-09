@@ -17,6 +17,7 @@ export default function AlbumTab() {
   useEffect(() => {
     if (!query.trim()) {
       setResults([]);
+      setIsLoading(false);
       return;
     }
 

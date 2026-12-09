@@ -19,6 +19,7 @@ export default function PeopleTab() {
   useEffect(() => {
     if (!query.trim()) {
       setResults([]);
+      setIsLoading(false);
       return;
     }
 
