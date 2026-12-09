@@ -13,11 +13,14 @@ public interface IUserService
     Task Follow(int userId, int targetUserId);
     Task UnFollow(int userId, int targetUserId);
     Task<List<UserSummaryResponse>> GetFollowing(int userId);
-    Task<List<UserSearchResponse>> Search(int userId, string targetUserId);
+    Task<List<UserSearchResponse>> Search(int userId, string query);
 }
 
 public class UserService(AppDbContext db, IJwtService jwtService) : IUserService
 {
+    // Verified against when the username is unknown, so both failures take as long as a real check.
+    private static readonly string DummyHash = BCrypt.Net.BCrypt.HashPassword("audiary-dummy-password");
+
     public async Task<AuthResponse> Create(AuthRequest request)
     {
         var user = await db.Users.AnyAsync(u => u.Username == request.Username);
@@ -49,11 +52,10 @@ public class UserService(AppDbContext db, IJwtService jwtService) : IUserService
 
     public async Task<AuthResponse> Login(AuthRequest request)
     {
-        var user = await db.Users.FirstOrDefaultAsync(u => u.Username == request.Username)
-            ?? throw new UnauthorizedException("Invalid username or password");
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Username == request.Username);
 
-        var match = BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash);
-        if (!match)
+        var match = BCrypt.Net.BCrypt.Verify(request.Password, user?.PasswordHash ?? DummyHash);
+        if (user is null || !match)
             throw new UnauthorizedException("Invalid username or password");
 
         var token = jwtService.GenerateToken(user);
@@ -78,18 +80,19 @@ public class UserService(AppDbContext db, IJwtService jwtService) : IUserService
         if (!targetExists)
             throw new NotFoundException("User not found");
 
+        // Following is idempotent; re-following must not bump the activity event to the top of the feed.
+        var alreadyFollowing = await db.Follows.AnyAsync(f => f.FollowerId == userId && f.FollowingId == targetUserId);
+        if (alreadyFollowing)
+            return;
+
         var now = DateTime.UtcNow;
 
-        var alreadyFollowing = await db.Follows.AnyAsync(f => f.FollowerId == userId && f.FollowingId == targetUserId);
-        if (!alreadyFollowing)
+        db.Follows.Add(new Follow
         {
-            db.Follows.Add(new Follow
-            {
-                FollowerId = userId,
-                FollowingId = targetUserId,
-                CreatedAt = now
-            });
-        }
+            FollowerId = userId,
+            FollowingId = targetUserId,
+            CreatedAt = now
+        });
 
         var existingEvent = await db.ActivityEvents.FirstOrDefaultAsync(ae =>
             ae.UserId == userId
@@ -111,40 +114,42 @@ public class UserService(AppDbContext db, IJwtService jwtService) : IUserService
             existingEvent.CreatedAt = now;
         }
 
-        await db.SaveChangesAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
+        {
+            // A concurrent request already stored this follow and its event.
+        }
     }
 
     public async Task UnFollow(int userId, int targetUserId)
     {
-        var follow = await db.Follows.FirstOrDefaultAsync(f =>
-            f.FollowerId == userId && f.FollowingId == targetUserId);
-
-        if (follow is null)
-            return;
-
-        db.Follows.Remove(follow);
-        await db.SaveChangesAsync();
+        await db.Follows
+            .Where(f => f.FollowerId == userId && f.FollowingId == targetUserId)
+            .ExecuteDeleteAsync();
     }
 
     public async Task<List<UserSummaryResponse>> GetFollowing(int userId)
     {
-        var follows = await db.Follows
+        return await db.Follows
             .Where(f => f.FollowerId == userId)
-            .Include(f => f.Following)
             .OrderBy(f => f.Following.Username)
+            .Select(f => new UserSummaryResponse
+            {
+                Id = f.Following.Id,
+                Username = f.Following.Username,
+                FollowedAt = f.CreatedAt
+            })
             .ToListAsync();
-
-        return [.. follows.Select(f => new UserSummaryResponse
-        {
-            Id = f.Following.Id,
-            Username = f.Following.Username,
-            FollowedAt = f.CreatedAt
-        })];
     }
 
     public async Task<List<UserSearchResponse>> Search(int userId, string query)
     {
-        var normalizedQuery = query.Trim();
+        // Escape LIKE wildcards so "_" or "%" in the query match literally instead of everything.
+        var normalizedQuery = query.Trim()
+            .Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
 
         if (normalizedQuery.Length == 0)
             return [];
@@ -152,7 +157,7 @@ public class UserService(AppDbContext db, IJwtService jwtService) : IUserService
         return await db.Users
             .Where(u =>
                 u.Id != userId &&
-                EF.Functions.ILike(u.Username, $"%{normalizedQuery}%"))
+                EF.Functions.ILike(u.Username, $"%{normalizedQuery}%", @"\"))
             .OrderBy(u => u.Username)
             .Take(20)
             .Select(u => new UserSearchResponse

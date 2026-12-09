@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Auth;
 
 namespace Users.Controllers;
@@ -19,6 +20,7 @@ public class UserController(IUserService userService) : ControllerBase
 
     [HttpPost("login")]
     [AllowAnonymous]
+    [EnableRateLimiting("login")]
     public async Task<AuthResponse> Login(AuthRequest request)
     {
         return await userService.Login(request);

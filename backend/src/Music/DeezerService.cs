@@ -4,16 +4,12 @@ using Exceptions;
 
 namespace Music;
 
-public record DeezerAlbumCandidate(
-    string Id, string Title, string Artist, string? CoverUrl, string? RecordType, int TrackCount);
-
 public record DeezerAlbumDetails(
     string Id, string Title, string Artist, string? CoverUrl, string? Genre, int? ReleaseYear, string? Upc);
 
 public interface IDeezerService
 {
     Task<List<MusicSearchResultDTO>> Search(string query);
-    Task<List<DeezerAlbumCandidate>> SearchAlbums(string query, int limit);
     Task<DeezerAlbumDetails?> GetAlbum(string albumId);
     Task<List<MusicTrackResult>> FetchTracks(string albumId);
 }
@@ -32,31 +28,23 @@ public class DeezerService(HttpClient http) : IDeezerService
 
     public async Task<List<MusicSearchResultDTO>> Search(string query)
     {
-        var albums = await SearchAlbums(query, 30);
+        if (string.IsNullOrWhiteSpace(query)) return [];
 
-        return albums
+        var response = await Get<DeezerList<DeezerAlbum>>(
+            $"search/album?q={Uri.EscapeDataString(query.Trim())}&limit=30");
+
+        return response?.Data?
             .Where(a => a.RecordType is null || AlbumRecordTypes.Contains(a.RecordType))
             .Select(a => new MusicSearchResultDTO
             {
-                DeezerId = a.Id,
+                DeezerId = a.Id.ToString(),
                 Title = a.Title,
-                Artist = a.Artist,
-                CoverUrl = a.CoverUrl,
+                Artist = a.Artist?.Name ?? "Unknown",
+                CoverUrl = a.CoverMedium,
                 TrackCount = a.TrackCount > 0 ? a.TrackCount : null,
                 // Deezer search results carry no release date or genre names;
                 // they are filled in from the album endpoint when the album is added.
-            }).ToList();
-    }
-
-    public async Task<List<DeezerAlbumCandidate>> SearchAlbums(string query, int limit)
-    {
-        var response = await Get<DeezerList<DeezerAlbum>>(
-            $"search/album?q={Uri.EscapeDataString(query)}&limit={limit}");
-
-        return response?.Data?
-            .Select(a => new DeezerAlbumCandidate(
-                a.Id.ToString(), a.Title, a.Artist?.Name ?? "Unknown", a.CoverMedium, a.RecordType, a.TrackCount))
-            .ToList() ?? [];
+            }).ToList() ?? [];
     }
 
     public async Task<DeezerAlbumDetails?> GetAlbum(string albumId)
@@ -82,7 +70,7 @@ public class DeezerService(HttpClient http) : IDeezerService
 
         return response?.Data?
             .OrderBy(t => t.DiskNumber).ThenBy(t => t.TrackPosition)
-            // Number tracks continuously across discs, and store length in ms like MusicBrainz did.
+            // Number tracks continuously across discs, and store length in ms.
             .Select((t, i) => new MusicTrackResult(t.Title, i + 1, t.Duration * 1000))
             .ToList() ?? [];
     }

@@ -23,8 +23,20 @@ public interface ICollectionService
 
 public class CollectionService(AppDbContext db, IDeezerService deezer) : ICollectionService
 {
+    private const int MaxNameLength = 100;
+    private const int MaxDescriptionLength = 500;
+    private const int MaxCommentLength = 2000;
+
     public async Task<CollectionSummaryResponse> Create(CreateCollectionRequest request, int userId)
     {
+        request.Name = request.Name.Trim();
+        if (request.Name.Length == 0)
+            throw new BadRequestException("Name is required");
+        if (request.Name.Length > MaxNameLength)
+            throw new BadRequestException($"Name must be at most {MaxNameLength} characters");
+        if (request.Description?.Length > MaxDescriptionLength)
+            throw new BadRequestException($"Description must be at most {MaxDescriptionLength} characters");
+
         var collection = CollectionMapper.ToEntity(request, userId);
         db.Collections.Add(collection);
         await db.SaveChangesAsync();
@@ -33,18 +45,28 @@ public class CollectionService(AppDbContext db, IDeezerService deezer) : ICollec
 
     public async Task<List<CollectionSummaryResponse>> GetAll(int userId)
     {
-        var collections = await db.Collections
+        return await db.Collections
             .Where(c => c.UserId == userId)
-            .Include(c => c.Albums)
-                .ThenInclude(ca => ca.Album)
+            .OrderBy(c => c.CreatedAt)
+            .Select(c => new CollectionSummaryResponse
+            {
+                Id = c.Id,
+                Name = c.Name,
+                Description = c.Description,
+                AlbumCount = c.Albums.Count,
+                DeezerIds = c.Albums
+                    .Where(ca => ca.Album.DeezerId != null)
+                    .Select(ca => ca.Album.DeezerId!)
+                    .ToList(),
+                CreatedAt = c.CreatedAt
+            })
             .ToListAsync();
-
-        return [.. collections.Select(CollectionMapper.ToSummary)];
     }
 
     public async Task<CollectionDetailResponse> GetCollection(int collectionId, int userId)
     {
         var collection = await db.Collections
+            .AsNoTracking()
             .Where(c => c.Id == collectionId && c.UserId == userId)
             .Include(c => c.Albums.OrderByDescending(ca => ca.AddedAt))
                 .ThenInclude(ca => ca.Album)
@@ -65,17 +87,36 @@ public class CollectionService(AppDbContext db, IDeezerService deezer) : ICollec
                 ?? throw new NotFoundException("Album not found in collection");
 
         var album = collectionAlbum.Album;
-        if (album.Tracks is null || album.Tracks.Count == 0)
-        {
-            var trackData = album.DeezerId is null ? [] : await deezer.FetchTracks(album.DeezerId);
-            if (trackData.Count > 0)
-            {
-                album.Tracks = ToTracks(trackData, album);
-                await db.SaveChangesAsync();
-            }
-        }
+        if (album.DeezerId is not null && (album.Tracks is null || album.Tracks.Count == 0))
+            await FetchMissingTracks(album, album.DeezerId);
 
         return CollectionMapper.ToAlbumDetail(collectionAlbum);
+    }
+
+    private async Task FetchMissingTracks(Album album, string deezerId)
+    {
+        List<MusicTrackResult> trackData;
+        try
+        {
+            trackData = await deezer.FetchTracks(deezerId);
+        }
+        catch (ServiceUnavailableException)
+        {
+            // The album still opens without its tracklist; the next visit tries again.
+            return;
+        }
+
+        // Another request may have stored the tracks while Deezer answered; there is no unique index to catch it.
+        if (trackData.Count == 0)
+            return;
+        if (await db.Tracks.AnyAsync(t => t.AlbumId == album.Id))
+        {
+            await db.Entry(album).Collection(a => a.Tracks!).LoadAsync();
+            return;
+        }
+
+        album.Tracks = ToTracks(trackData, album);
+        await db.SaveChangesAsync();
     }
 
     private static List<Track> ToTracks(List<MusicTrackResult> trackData, Album album) =>
@@ -95,6 +136,11 @@ public class CollectionService(AppDbContext db, IDeezerService deezer) : ICollec
 
         var details = await deezer.GetAlbum(request.DeezerId)
             ?? throw new NotFoundException("Album not found on Deezer");
+
+        // Deezer may answer with a different id than the one asked for.
+        existing = await db.Albums.FirstOrDefaultAsync(a => a.DeezerId == details.Id);
+        if (existing is not null) return existing;
+
         var tracks = await deezer.FetchTracks(request.DeezerId);
 
         var album = new Album
@@ -108,28 +154,49 @@ public class CollectionService(AppDbContext db, IDeezerService deezer) : ICollec
             Upc = details.Upc,
         };
         album.Tracks = ToTracks(tracks, album);
-        return album;
+        db.Albums.Add(album);
+
+        try
+        {
+            await db.SaveChangesAsync();
+            return album;
+        }
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation("IX_Albums_DeezerId"))
+        {
+            // Another request added the same album at the same moment.
+            foreach (var track in album.Tracks)
+                db.Entry(track).State = EntityState.Detached;
+            db.Entry(album).State = EntityState.Detached;
+            return await db.Albums.FirstAsync(a => a.DeezerId == details.Id);
+        }
     }
 
     public async Task<CollectionDetailResponse> AddAlbum(int collectionId, AddAlbumRequest request, int userId)
     {
-        var collection = await db.Collections
-            .Where(c => c.Id == collectionId && c.UserId == userId)
-            .Include(c => c.Albums)
-                .ThenInclude(ca => ca.Album)
-            .FirstOrDefaultAsync()
-                ?? throw new NotFoundException("Collection not found");
+        var collectionExists = await db.Collections.AnyAsync(c => c.Id == collectionId && c.UserId == userId);
+        if (!collectionExists)
+            throw new NotFoundException("Collection not found");
+
+        var albumInCollection = await db.CollectionAlbums
+            .AnyAsync(ca => ca.CollectionId == collectionId && ca.Album.DeezerId == request.DeezerId);
+        if (albumInCollection)
+            throw new ConflictException("Album is already in this collection");
 
         var album = await FindOrCreateAlbum(request);
 
+        var maxPosition = await db.CollectionAlbums
+            .Where(ca => ca.CollectionId == collectionId)
+            .MaxAsync(ca => (int?)ca.Position);
+
         var collectionAlbum = new CollectionAlbum
         {
+            CollectionId = collectionId,
             Album = album,
-            Position = collection.Albums.Count,
+            Position = maxPosition + 1 ?? 0,
             AddedAt = DateTime.UtcNow
         };
 
-        collection.Albums.Add(collectionAlbum);
+        db.CollectionAlbums.Add(collectionAlbum);
 
         db.ActivityEvents.Add(new ActivityEvent
         {
@@ -141,25 +208,22 @@ public class CollectionService(AppDbContext db, IDeezerService deezer) : ICollec
 
         await db.SaveChangesAsync();
 
-        return CollectionMapper.ToDetail(collection);
+        return await GetCollection(collectionId, userId);
     }
 
     public async Task DeleteAlbum(int collectionId, int albumId, int userId)
     {
         var collectionAlbum = await db.CollectionAlbums
-            .Include(ca => ca.Album)
             .FirstOrDefaultAsync(ca => ca.CollectionId == collectionId && ca.AlbumId == albumId && ca.Collection.UserId == userId)
                 ?? throw new NotFoundException("No collectionAlbum found");
 
         db.CollectionAlbums.Remove(collectionAlbum);
         await db.SaveChangesAsync();
 
-        var albumStillInUse = await db.CollectionAlbums.AnyAsync(ca => ca.AlbumId == albumId);
-        if (!albumStillInUse)
-        {
-            db.Albums.Remove(collectionAlbum.Album);
-            await db.SaveChangesAsync();
-        }
+        // Album rows are shared, so remove one only when no collection uses it; its tracks cascade in the database.
+        await db.Albums
+            .Where(a => a.Id == albumId && !db.CollectionAlbums.Any(ca => ca.AlbumId == albumId))
+            .ExecuteDeleteAsync();
     }
 
     public async Task UpdateCollectionAlbum(int collectionId, int albumId, UpdateCollectionAlbumRequest request, int userId)
@@ -167,6 +231,11 @@ public class CollectionService(AppDbContext db, IDeezerService deezer) : ICollec
         var collectionAlbum = await db.CollectionAlbums
             .FirstOrDefaultAsync(ca => ca.CollectionId == collectionId && ca.AlbumId == albumId && ca.Collection.UserId == userId)
                 ?? throw new NotFoundException("Album not found in collection");
+
+        if (request.Rating is < 0 or > 10)
+            throw new BadRequestException("Rating must be between 0 and 10");
+        if (request.Comment?.Length > MaxCommentLength)
+            throw new BadRequestException($"Comment must be at most {MaxCommentLength} characters");
 
         var now = DateTime.UtcNow;
 
@@ -184,7 +253,24 @@ public class CollectionService(AppDbContext db, IDeezerService deezer) : ICollec
                 comment: request.Comment);
         }
 
-        await db.SaveChangesAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation("IX_ActivityEvents_CollectionAlbumId_Type"))
+        {
+            // A concurrent request inserted the same event first, so update that one instead.
+            var added = db.ChangeTracker.Entries<ActivityEvent>()
+                .Where(e => e.State == EntityState.Added)
+                .ToList();
+            foreach (var entry in added)
+            {
+                entry.State = EntityState.Detached;
+                await UpsertActivityEvent(userId, collectionAlbum.Id, entry.Entity.Type, now,
+                    entry.Entity.Rating, entry.Entity.Comment);
+            }
+            await db.SaveChangesAsync();
+        }
     }
 
     private async Task UpsertActivityEvent(
@@ -225,13 +311,14 @@ public class CollectionService(AppDbContext db, IDeezerService deezer) : ICollec
             .FirstOrDefaultAsync(ca => ca.Id == collectionAlbumId && ca.Collection.UserId == userId)
                 ?? throw new NotFoundException("No collectionAlbum found");
 
-        var existingTrack = collectionAlbum.FavouriteTracks.FirstOrDefault(fs => fs.TrackId == trackId);
+        var trackOnAlbum = await db.Tracks.AnyAsync(t => t.Id == trackId && t.AlbumId == collectionAlbum.AlbumId);
+        if (!trackOnAlbum)
+            throw new NotFoundException("Track not found on this album");
 
-        if (existingTrack is null)
-            db.FavouriteTracks.Add(new FavouriteTrack { TrackId = trackId, CollectionAlbumId = collectionAlbumId });
-        else
+        if (collectionAlbum.FavouriteTracks.Any(ft => ft.TrackId == trackId))
             throw new ConflictException("Track is already marked as favourite");
 
+        db.FavouriteTracks.Add(new FavouriteTrack { TrackId = trackId, CollectionAlbumId = collectionAlbumId });
         await db.SaveChangesAsync();
     }
 

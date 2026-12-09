@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 
 namespace Exceptions;
 
@@ -10,19 +11,36 @@ public class ApiExceptionHandlerMiddleware(RequestDelegate next, ILogger<ApiExce
         {
             await next(context);
         }
+        catch (Exception ex) when (context.Response.HasStarted)
+        {
+            logger.LogError(ex, "Exception after the response started");
+            throw;
+        }
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+        {
+            // The client went away, so there is no one to answer.
+        }
         catch (ApiException ex)
         {
             logger.LogWarning(ex, "API Error: {Message}", ex.Message);
-            context.Response.StatusCode = ex.StatusCode;
-            context.Response.ContentType = "application/json";
-            await context.Response.WriteAsync(JsonSerializer.Serialize(new { error = ex.Message }));
+            await WriteError(context, ex.StatusCode, ex.Message);
+        }
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
+        {
+            logger.LogWarning(ex, "Unique violation");
+            await WriteError(context, 409, "This already exists");
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Unhandled exception");
-            context.Response.StatusCode = 500;
-            context.Response.ContentType = "application/json";
-            await context.Response.WriteAsync(JsonSerializer.Serialize(new { error = "Internal server error" }));
+            await WriteError(context, 500, "Internal server error");
         }
+    }
+
+    private static Task WriteError(HttpContext context, int statusCode, string message)
+    {
+        context.Response.StatusCode = statusCode;
+        context.Response.ContentType = "application/json";
+        return context.Response.WriteAsync(JsonSerializer.Serialize(new { error = message }));
     }
 }
