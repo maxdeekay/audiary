@@ -11,12 +11,7 @@ using Music;
 using Collections;
 using Feed;
 
-// "backfill-deezer [--apply|--reset]" runs the one-off Deezer backfill instead of the web server.
-var isBackfill = args.FirstOrDefault() == DeezerBackfill.Command;
-var builder = WebApplication.CreateBuilder(isBackfill ? [] : args);
-
-if (isBackfill)
-    builder.Configuration["Logging:LogLevel:Default"] = "Warning";
+var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
@@ -27,8 +22,7 @@ builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<ICollectionService, CollectionService>();
 builder.Services.AddScoped<IFeedService, FeedService>();
 builder.Services.AddScoped<IJwtService, JwtService>();
-builder.Services.Configure<MusicOptions>(builder.Configuration.GetSection(MusicOptions.Section));
-builder.Services.AddHostedService<DeezerBackfillService>();
+builder.Services.AddHostedService<UpcBackfillService>();
 builder.Services.AddHttpClient<IDeezerService, DeezerService>(client =>
 {
     client.BaseAddress = new Uri("https://api.deezer.com/");
@@ -36,12 +30,6 @@ builder.Services.AddHttpClient<IDeezerService, DeezerService>(client =>
     // Genre names are localised by the caller's region unless a language is requested.
     client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en");
 });
-builder.Services.AddTransient<ThrottlingHandler>();
-builder.Services.AddHttpClient<IMusicBrainzService, MusicBrainzService>(client =>
-{
-    client.Timeout = TimeSpan.FromSeconds(30);
-    client.DefaultRequestHeaders.UserAgent.ParseAdd("Audiary/1.0 (max.assermark@gmail.com)");
-}).AddHttpMessageHandler<ThrottlingHandler>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -75,12 +63,6 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.Migrate();
-}
-
-if (isBackfill)
-{
-    await DeezerBackfill.Run(app.Services, args[1..]);
-    return;
 }
 
 app.UseMiddleware<ApiExceptionHandlerMiddleware>();

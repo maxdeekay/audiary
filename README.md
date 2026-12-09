@@ -7,7 +7,7 @@ A music collection app for organizing and rating albums. Search for music, build
 * React, Tailwind, shadcn/ui, Lucide, Vite
 * ASP.NET Core, Entity Framework
 * PostgreSQL
-* MusicBrainz API
+* Deezer API
 
 ```bash
 # db

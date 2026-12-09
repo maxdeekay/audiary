@@ -45,10 +45,9 @@ export async function addAlbumToCollection(
   collectionId: number,
   album: MusicSearchResult,
 ) {
-  return post<CollectionDetail>(
-    `/api/collections/${collectionId}/albums`,
-    album,
-  );
+  return post<CollectionDetail>(`/api/collections/${collectionId}/albums`, {
+    deezerId: album.deezerId,
+  });
 }
 
 export async function deleteAlbumFromCollection(

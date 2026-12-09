@@ -37,19 +37,10 @@ namespace backend.Migrations
                     b.Property<string>("CoverUrl")
                         .HasColumnType("text");
 
-                    b.Property<string>("DeezerCoverUrl")
-                        .HasColumnType("text");
-
                     b.Property<string>("DeezerId")
                         .HasColumnType("text");
 
                     b.Property<string>("Genre")
-                        .HasColumnType("text");
-
-                    b.Property<string>("MusicBrainzId")
-                        .HasColumnType("text");
-
-                    b.Property<string>("MusicBrainzReleaseId")
                         .HasColumnType("text");
 
                     b.Property<int>("ReleaseYear")
@@ -59,12 +50,12 @@ namespace backend.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("Upc")
+                        .HasColumnType("text");
+
                     b.HasKey("Id");
 
                     b.HasIndex("DeezerId")
-                        .IsUnique();
-
-                    b.HasIndex("MusicBrainzId")
                         .IsUnique();
 
                     b.ToTable("Albums");

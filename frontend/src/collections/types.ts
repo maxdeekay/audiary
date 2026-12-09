@@ -15,7 +15,6 @@ export type CollectionSummary = {
   name: string;
   description?: string;
   albumCount: number;
-  musicBrainzIds: string[];
   deezerIds: string[];
   createdAt: string;
 };
@@ -31,7 +30,7 @@ export type CollectionDetail = {
 export type CollectionAlbum = {
   id: number;
   albumId: number;
-  musicBrainzId?: string;
+  // Missing only for old albums that could not be matched to Deezer.
   deezerId?: string;
   title: string;
   artist: string;
@@ -46,7 +45,7 @@ export type CollectionAlbum = {
 export type CollectionAlbumDetail = {
   id: number;
   albumId: number;
-  musicBrainzId?: string;
+  // Missing only for old albums that could not be matched to Deezer.
   deezerId?: string;
   title: string;
   artist: string;

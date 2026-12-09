@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Exceptions;
 using Data;
 using Albums;
@@ -22,14 +21,8 @@ public interface ICollectionService
     Task DeleteFavouriteTrack(int collectionAlbumId, int trackId, int userId);
 }
 
-public class CollectionService(
-    AppDbContext db,
-    IMusicBrainzService musicBrainz,
-    IDeezerService deezer,
-    IOptions<MusicOptions> musicOptions) : ICollectionService
+public class CollectionService(AppDbContext db, IDeezerService deezer) : ICollectionService
 {
-    private bool UseDeezer => musicOptions.Value.UseDeezer;
-
     public async Task<CollectionSummaryResponse> Create(CreateCollectionRequest request, int userId)
     {
         var collection = CollectionMapper.ToEntity(request, userId);
@@ -58,7 +51,7 @@ public class CollectionService(
             .FirstOrDefaultAsync()
                 ?? throw new NotFoundException("Collection not found");
 
-        return CollectionMapper.ToDetail(collection, UseDeezer);
+        return CollectionMapper.ToDetail(collection);
     }
 
     public async Task<CollectionAlbumDetailResponse> GetCollectionAlbum(int collectionId, int albumId, int userId)
@@ -74,7 +67,7 @@ public class CollectionService(
         var album = collectionAlbum.Album;
         if (album.Tracks is null || album.Tracks.Count == 0)
         {
-            var trackData = await FetchTracks(album);
+            var trackData = album.DeezerId is null ? [] : await deezer.FetchTracks(album.DeezerId);
             if (trackData.Count > 0)
             {
                 album.Tracks = ToTracks(trackData, album);
@@ -82,18 +75,7 @@ public class CollectionService(
             }
         }
 
-        return CollectionMapper.ToAlbumDetail(collectionAlbum, UseDeezer);
-    }
-
-    private Task<List<MusicTrackResult>> FetchTracks(Album album)
-    {
-        if (album.DeezerId is not null && (UseDeezer || album.MusicBrainzReleaseId is null))
-            return deezer.FetchTracks(album.DeezerId);
-
-        if (album.MusicBrainzReleaseId is not null)
-            return musicBrainz.FetchTracks(album.MusicBrainzReleaseId);
-
-        return Task.FromResult(new List<MusicTrackResult>());
+        return CollectionMapper.ToAlbumDetail(collectionAlbum);
     }
 
     private static List<Track> ToTracks(List<MusicTrackResult> trackData, Album album) =>
@@ -108,47 +90,25 @@ public class CollectionService(
 
     private async Task<Album> FindOrCreateAlbum(AddAlbumRequest request)
     {
-        if (request.DeezerId is not null)
+        var existing = await db.Albums.FirstOrDefaultAsync(a => a.DeezerId == request.DeezerId);
+        if (existing is not null) return existing;
+
+        var details = await deezer.GetAlbum(request.DeezerId)
+            ?? throw new NotFoundException("Album not found on Deezer");
+        var tracks = await deezer.FetchTracks(request.DeezerId);
+
+        var album = new Album
         {
-            // Also matches legacy albums that the backfill linked to this Deezer id.
-            var existing = await db.Albums.FirstOrDefaultAsync(a => a.DeezerId == request.DeezerId);
-            if (existing is not null) return existing;
-
-            var details = await deezer.GetAlbum(request.DeezerId)
-                ?? throw new NotFoundException("Album not found on Deezer");
-            var tracks = await deezer.FetchTracks(request.DeezerId);
-
-            var album = new Album
-            {
-                DeezerId = details.Id,
-                DeezerCoverUrl = details.CoverUrl,
-                // Also set CoverUrl so the album still has a cover if we roll back to MusicBrainz.
-                CoverUrl = details.CoverUrl ?? request.CoverUrl,
-                Title = details.Title,
-                Artist = details.Artist,
-                Genre = details.Genre,
-                ReleaseYear = details.ReleaseYear ?? 0,
-            };
-            album.Tracks = ToTracks(tracks, album);
-            return album;
-        }
-
-        if (request.MusicBrainzId is not null)
-        {
-            return await db.Albums.FirstOrDefaultAsync(a => a.MusicBrainzId == request.MusicBrainzId)
-                ?? new Album
-                {
-                    MusicBrainzId = request.MusicBrainzId,
-                    Title = request.Title,
-                    Artist = request.Artist,
-                    CoverUrl = request.CoverUrl,
-                    Genre = request.Genre,
-                    ReleaseYear = request.ReleaseYear ?? 0,
-                    MusicBrainzReleaseId = request.MusicBrainzReleaseId
-                };
-        }
-
-        throw new BadRequestException("Either deezerId or musicBrainzId is required");
+            DeezerId = details.Id,
+            CoverUrl = details.CoverUrl,
+            Title = details.Title,
+            Artist = details.Artist,
+            Genre = details.Genre,
+            ReleaseYear = details.ReleaseYear ?? 0,
+            Upc = details.Upc,
+        };
+        album.Tracks = ToTracks(tracks, album);
+        return album;
     }
 
     public async Task<CollectionDetailResponse> AddAlbum(int collectionId, AddAlbumRequest request, int userId)
@@ -181,7 +141,7 @@ public class CollectionService(
 
         await db.SaveChangesAsync();
 
-        return CollectionMapper.ToDetail(collection, UseDeezer);
+        return CollectionMapper.ToDetail(collection);
     }
 
     public async Task DeleteAlbum(int collectionId, int albumId, int userId)

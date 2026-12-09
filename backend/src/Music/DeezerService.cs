@@ -8,7 +8,7 @@ public record DeezerAlbumCandidate(
     string Id, string Title, string Artist, string? CoverUrl, string? RecordType, int TrackCount);
 
 public record DeezerAlbumDetails(
-    string Id, string Title, string Artist, string? CoverUrl, string? Genre, int? ReleaseYear);
+    string Id, string Title, string Artist, string? CoverUrl, string? Genre, int? ReleaseYear, string? Upc);
 
 public interface IDeezerService
 {
@@ -42,6 +42,7 @@ public class DeezerService(HttpClient http) : IDeezerService
                 Title = a.Title,
                 Artist = a.Artist,
                 CoverUrl = a.CoverUrl,
+                TrackCount = a.TrackCount > 0 ? a.TrackCount : null,
                 // Deezer search results carry no release date or genre names;
                 // they are filled in from the album endpoint when the album is added.
             }).ToList();
@@ -69,7 +70,8 @@ public class DeezerService(HttpClient http) : IDeezerService
             a.Artist?.Name ?? "Unknown",
             a.CoverMedium,
             a.Genres?.Data?.FirstOrDefault()?.Name,
-            ParseYear(a.ReleaseDate));
+            ParseYear(a.ReleaseDate),
+            string.IsNullOrWhiteSpace(a.Upc) ? null : a.Upc.Trim());
     }
 
     public async Task<List<MusicTrackResult>> FetchTracks(string albumId)
@@ -149,6 +151,9 @@ file class DeezerAlbum
 
     [JsonPropertyName("release_date")]
     public string? ReleaseDate { get; set; }
+
+    [JsonPropertyName("upc")]
+    public string? Upc { get; set; }
 
     [JsonPropertyName("artist")]
     public DeezerArtist? Artist { get; set; }

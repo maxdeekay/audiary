@@ -206,8 +206,8 @@ export default function AlbumDetail() {
               size="size-16"
             />
             <div className="flex-1 min-w-0">
-              <div className="flex justify-between">
-                <h2 className="text-xl font-semibold truncate">
+              <div className="flex justify-between items-start gap-3">
+                <h2 className="text-xl font-semibold break-words min-w-0">
                   {album.title}
                 </h2>
                 <button

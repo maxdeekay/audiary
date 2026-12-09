@@ -8,15 +8,8 @@ public class CreateCollectionRequest
 
 public class AddAlbumRequest
 {
-    // Either DeezerId or MusicBrainzId must be set.
-    public string? DeezerId { get; set; }
-    public string? MusicBrainzId { get; set; }
-    public string? MusicBrainzReleaseId { get; set; }
-    public required string Title { get; set; }
-    public required string Artist { get; set; }
-    public string? CoverUrl { get; set; }
-    public string? Genre { get; set; }
-    public int? ReleaseYear { get; set; }
+    // Title, artist, cover, genre, year and tracks are all fetched from Deezer.
+    public required string DeezerId { get; set; }
 }
 
 public class UpdateCollectionAlbumRequest

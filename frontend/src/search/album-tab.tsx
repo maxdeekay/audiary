@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { albumKey, searchMusic, type MusicSearchResult } from "@/api/music";
+import { searchMusic, type MusicSearchResult } from "@/api/music";
 import AlbumCover from "./album-cover";
 import { Search as SearchIcon, PlusCircle } from "lucide-react";
 import CollectionPicker from "./collection-picker";
@@ -78,15 +78,17 @@ export default function AlbumTab() {
         <div className="flex flex-col gap-3">
           {results.map((result) => (
             <div
-              key={albumKey(result)}
+              key={result.deezerId}
               className="flex gap-3 items-center rounded-lg border p-3"
             >
               <AlbumCover src={result.coverUrl!} alt={result.title} />
               <div className="flex flex-col min-w-0">
-                <p className="font-medium truncate">{result.title}</p>
+                <p className="font-medium break-words">{result.title}</p>
                 <p className="text-sm text-muted-foreground truncate">
                   {result.artist}
                   {result.releaseYear && ` · ${result.releaseYear}`}
+                  {result.trackCount &&
+                    ` · ${result.trackCount} ${result.trackCount === 1 ? "track" : "tracks"}`}
                 </p>
               </div>
 
