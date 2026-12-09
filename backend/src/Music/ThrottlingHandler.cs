@@ -15,8 +15,16 @@ public class ThrottlingHandler : DelegatingHandler
         }
         finally
         {
-            await Task.Delay(1000, cancellationToken);
-            Throttle.Release();
+            // Must not use the request's token here: if it is cancelled, Delay throws
+            // and Release() is skipped, permanently deadlocking all MusicBrainz calls.
+            try
+            {
+                await Task.Delay(1000, CancellationToken.None);
+            }
+            finally
+            {
+                Throttle.Release();
+            }
         }
     }
 }
