@@ -17,7 +17,7 @@ file), an optional static `<Feature>Mapper.cs`, and `Models/` for entities and D
 ## Controllers
 
 - `[ApiController]` and `[Authorize]` on the class. Use `[AllowAnonymous]` only on purpose; today
-  only login has it. Registration is switched off on purpose, so leave it commented out.
+  only login and the avatar GET, which an `<img>` loads without a token, have it. Registration is switched off on purpose, so leave it commented out.
 - Routes start with `api/`, for example `[Route("api/collections")]`.
 - Get the caller with `User.GetUserId()` and pass the `int` to the service. It reads the
   `NameIdentifier` claim that JwtBearer maps from `sub`, so never set `MapInboundClaims = false`.

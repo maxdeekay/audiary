@@ -37,7 +37,9 @@ Following list, and opening your own Profile redirects there.
   $1M a year; no native dependencies): read the image header first and reject very large pixel
   dimensions and multi-frame images before decoding, auto-orient, centre-crop, resize to 256×256,
   encode as WebP with metadata skipped. Validation is by decoding the file, not by trusting the
-  client's Content-Type.
+  client's Content-Type. Pinned to 3.1.12, because 3.2.0 and later fail every build without a Six
+  Labors licence key; PNG metadata is skipped when reading to avoid that version's known PNG
+  metadata flaw.
 - No client-side resizing: iOS Safari cannot produce WebP from a canvas, and the server must
   validate anyway.
 - No crop screen. A centre crop is good enough for a few users; a crop UI is the heaviest part of
@@ -77,7 +79,7 @@ Following list, and opening your own Profile redirects there.
 
 ## Phases
 
-- [ ] **1. Upload an avatar on your own Profile**: the avatar table and migration, the upload,
+- [x] **1. Upload an avatar on your own Profile**: the avatar table and migration, the upload,
   remove and serve endpoints with all the validation and processing above, `avatarUrl` on the
   profile response, the shared avatar component, and `/users/<your id>` showing your own Profile
   with Change avatar, Remove and your collections instead of redirecting. Done when: uploading a

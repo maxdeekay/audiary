@@ -89,6 +89,23 @@ namespace backend.Migrations
                     b.ToTable("Tracks");
                 });
 
+            modelBuilder.Entity("Avatars.Avatar", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.Property<byte[]>("Image")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("Avatars");
+                });
+
             modelBuilder.Entity("Collections.Collection", b =>
                 {
                     b.Property<int>("Id")
@@ -286,6 +303,17 @@ namespace backend.Migrations
                     b.Navigation("Album");
                 });
 
+            modelBuilder.Entity("Avatars.Avatar", b =>
+                {
+                    b.HasOne("Users.User", "User")
+                        .WithOne("Avatar")
+                        .HasForeignKey("Avatars.Avatar", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Collections.Collection", b =>
                 {
                     b.HasOne("Users.User", "User")
@@ -396,6 +424,8 @@ namespace backend.Migrations
 
             modelBuilder.Entity("Users.User", b =>
                 {
+                    b.Navigation("Avatar");
+
                     b.Navigation("Collections");
                 });
 #pragma warning restore 612, 618

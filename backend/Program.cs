@@ -13,6 +13,7 @@ using Users;
 using Music;
 using Collections;
 using Feed;
+using Avatars;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -29,6 +30,7 @@ builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(builder
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<ICollectionService, CollectionService>();
 builder.Services.AddScoped<IFeedService, FeedService>();
+builder.Services.AddScoped<IAvatarService, AvatarService>();
 builder.Services.AddScoped<IJwtService, JwtService>();
 builder.Services.AddHostedService<UpcBackfillService>();
 builder.Services.AddHttpClient<IDeezerService, DeezerService>(client =>

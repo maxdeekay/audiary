@@ -4,6 +4,11 @@ const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "";
 
 const TOKEN_KEY = "access_key";
 
+// The API may live on another origin, so paths it returns for <img> need its base URL.
+export function apiUrl(path: string) {
+  return `${BASE_URL}${path}`;
+}
+
 export function setAccessToken(token: string | null) {
   if (token) {
     localStorage.setItem(TOKEN_KEY, token);
@@ -40,8 +45,10 @@ type RequestOptions = {
 async function apiRequest<T>(options: RequestOptions): Promise<T> {
   const { method, path, body, headers: extraHeaders } = options;
 
+  // Files are sent as raw bytes; everything else as JSON.
+  const isFile = body instanceof Blob;
   const headers: Record<string, string> = {
-    ...(body !== undefined && { "Content-Type": "application/json" }),
+    ...(body !== undefined && !isFile && { "Content-Type": "application/json" }),
     ...extraHeaders,
   };
 
@@ -52,10 +59,10 @@ async function apiRequest<T>(options: RequestOptions): Promise<T> {
 
   let response: Response;
   try {
-    response = await fetch(`${BASE_URL}${path}`, {
+    response = await fetch(apiUrl(path), {
       method,
       headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: isFile || body === undefined ? body : JSON.stringify(body),
     });
   } catch (error) {
     // While offline the offline banner already says so.

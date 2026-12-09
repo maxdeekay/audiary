@@ -1,15 +1,17 @@
-import { useEffect, useState } from "react";
-import { Navigate, useParams } from "react-router-dom";
-import { User } from "lucide-react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import Avatar from "@/components/avatar";
 import ErrorState from "@/components/error-state";
 import CollectionRow from "@/collections/collection-row";
 import { getCurrentUserId } from "@/lib/auth";
 import {
   followUser,
   getUserProfile,
+  removeAvatar,
   unfollowUser,
+  uploadAvatar,
   type UserProfile as UserProfileType,
 } from "@/api/users";
 
@@ -20,9 +22,10 @@ export default function UserProfile() {
   const [isLoading, setIsLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const [isPending, setIsPending] = useState(false);
+  const [isAvatarPending, setIsAvatarPending] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (isSelf) return;
     let cancelled = false;
     (async () => {
       setIsLoading(true);
@@ -39,7 +42,7 @@ export default function UserProfile() {
     return () => {
       cancelled = true;
     };
-  }, [userId, isSelf, attempt]);
+  }, [userId, attempt]);
 
   function retry() {
     setIsLoading(true);
@@ -66,8 +69,28 @@ export default function UserProfile() {
     }
   }
 
-  if (isSelf) {
-    return <Navigate to="/profile" replace />;
+  async function changeAvatar(update: () => Promise<string | null>) {
+    setIsAvatarPending(true);
+    try {
+      const avatarUrl = await update();
+      setProfile((prev) => (prev ? { ...prev, avatarUrl } : prev));
+    } catch {
+      // The API client already shows an error toast.
+    } finally {
+      setIsAvatarPending(false);
+    }
+  }
+
+  function handleAvatarPicked(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    // Cleared so picking the same file again still fires a change.
+    event.target.value = "";
+    if (!file) return;
+    changeAvatar(() => uploadAvatar(file).then((r) => r.avatarUrl));
+  }
+
+  function handleRemoveAvatar() {
+    changeAvatar(() => removeAvatar().then(() => null));
   }
 
   if (isLoading) {
@@ -85,19 +108,69 @@ export default function UserProfile() {
   return (
     <div className="flex flex-col gap-4 py-4">
       <div className="flex gap-3 items-center">
-        <div className="size-12 rounded-full bg-muted flex items-center justify-center shrink-0">
-          <User className="size-6 text-muted-foreground" />
+        {isSelf ? (
+          <button
+            className="relative shrink-0 rounded-full cursor-pointer"
+            aria-label="Change avatar"
+            disabled={isAvatarPending}
+            onClick={() => fileInput.current?.click()}
+          >
+            <Avatar url={profile.avatarUrl} />
+            {isAvatarPending && (
+              <div className="absolute inset-0 rounded-full bg-background/60 flex items-center justify-center">
+                <Spinner className="size-5" />
+              </div>
+            )}
+          </button>
+        ) : (
+          <Avatar url={profile.avatarUrl} />
+        )}
+        <div className="flex flex-col gap-2 min-w-0">
+          <h2 className="text-lg font-semibold truncate">{profile.username}</h2>
+          {isSelf && (
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="cursor-pointer"
+                disabled={isAvatarPending}
+                onClick={() => fileInput.current?.click()}
+              >
+                Change avatar
+              </Button>
+              {profile.avatarUrl && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="cursor-pointer"
+                  disabled={isAvatarPending}
+                  onClick={handleRemoveAvatar}
+                >
+                  Remove
+                </Button>
+              )}
+            </div>
+          )}
         </div>
-        <h2 className="text-lg font-semibold truncate">{profile.username}</h2>
-        <Button
-          variant="outline"
-          size="sm"
-          className="ml-auto shrink-0 cursor-pointer"
-          disabled={isPending}
-          onClick={toggleFollow}
-        >
-          {profile.isFollowing ? "Unfollow" : "Follow"}
-        </Button>
+        {isSelf ? (
+          <input
+            ref={fileInput}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="hidden"
+            onChange={handleAvatarPicked}
+          />
+        ) : (
+          <Button
+            variant="outline"
+            size="sm"
+            className="ml-auto shrink-0 cursor-pointer"
+            disabled={isPending}
+            onClick={toggleFollow}
+          >
+            {profile.isFollowing ? "Unfollow" : "Follow"}
+          </Button>
+        )}
       </div>
 
       {profile.collections.length === 0 ? (

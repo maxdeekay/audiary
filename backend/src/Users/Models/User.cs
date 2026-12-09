@@ -1,4 +1,5 @@
 using Collections;
+using Avatars;
 
 namespace Users;
 
@@ -10,6 +11,7 @@ public class User
     public string? Email { get; set; }
     public Role Role { get; set; } = Role.User;
     public List<Collection> Collections { get; set; } = [];
+    public Avatar? Avatar { get; set; }
     public DateTime CreatedAt { get; set; }
 }
 

@@ -1,0 +1,31 @@
+import { User } from "lucide-react";
+import { apiUrl } from "@/api/client";
+import { cn } from "@/lib/utils";
+
+const sizes = {
+  sm: { circle: "size-10", icon: "size-5" },
+  md: { circle: "size-12", icon: "size-6" },
+} as const;
+
+export default function Avatar({
+  url,
+  size = "md",
+}: {
+  url: string | null | undefined;
+  size?: keyof typeof sizes;
+}) {
+  return (
+    <div
+      className={cn(
+        "rounded-full bg-muted flex items-center justify-center shrink-0 overflow-hidden",
+        sizes[size].circle,
+      )}
+    >
+      {url ? (
+        <img src={apiUrl(url)} alt="" className="size-full object-cover" />
+      ) : (
+        <User className={cn("text-muted-foreground", sizes[size].icon)} />
+      )}
+    </div>
+  );
+}

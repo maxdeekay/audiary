@@ -3,6 +3,7 @@ using Users;
 using Collections;
 using Albums;
 using Feed;
+using Avatars;
 
 namespace Data;
 
@@ -16,6 +17,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<FavouriteTrack> FavouriteTracks => Set<FavouriteTrack>();
     public DbSet<Follow> Follows => Set<Follow>();
     public DbSet<ActivityEvent> ActivityEvents => Set<ActivityEvent>();
+    public DbSet<Avatar> Avatars => Set<Avatar>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -37,6 +39,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .WithMany()
             .HasForeignKey(f => f.FollowingId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Avatar>().HasKey(a => a.UserId);
+
+        modelBuilder.Entity<Avatar>()
+            .HasOne(a => a.User)
+            .WithOne(u => u.Avatar)
+            .HasForeignKey<Avatar>(a => a.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         modelBuilder.Entity<ActivityEvent>()
             .HasOne(ae => ae.CollectionAlbum)

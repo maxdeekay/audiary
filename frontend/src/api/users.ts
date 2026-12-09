@@ -16,6 +16,7 @@ export type UserSearchResult = {
 export type UserProfile = {
   id: number;
   username: string;
+  avatarUrl: string | null;
   isFollowing: boolean;
   collections: CollectionSummary[];
 };
@@ -40,4 +41,12 @@ export async function followUser(targetUserId: number) {
 
 export async function unfollowUser(targetUserId: number) {
   return remove<void>(`/api/users/${targetUserId}/follow`);
+}
+
+export async function uploadAvatar(file: File) {
+  return post<{ avatarUrl: string }>("/api/users/avatar", file);
+}
+
+export async function removeAvatar() {
+  return remove<void>("/api/users/avatar");
 }

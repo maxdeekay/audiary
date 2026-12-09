@@ -4,6 +4,7 @@ using Auth;
 using Data;
 using Feed;
 using Collections;
+using Avatars;
 
 namespace Users;
 
@@ -180,6 +181,7 @@ public class UserService(AppDbContext db, IJwtService jwtService, ICollectionSer
             {
                 Id = u.Id,
                 Username = u.Username,
+                AvatarUrl = AvatarMapper.ToUrl(u.Id, u.Avatar != null ? u.Avatar.UpdatedAt : null),
                 IsFollowing = db.Follows.Any(f => f.FollowerId == userId && f.FollowingId == u.Id)
             })
             .FirstOrDefaultAsync()
