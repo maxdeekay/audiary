@@ -1,8 +1,15 @@
+using System.Net;
+
 namespace Music;
 
+/// <summary>
+/// Keeps MusicBrainz calls to one request per second (their rate limit) and
+/// retries briefly when MusicBrainz answers 503/429 because it is overloaded.
+/// </summary>
 public class ThrottlingHandler : DelegatingHandler
 {
     private static readonly SemaphoreSlim Throttle = new(1, 1);
+    private static readonly TimeSpan[] RetryDelays = [TimeSpan.FromSeconds(1.5), TimeSpan.FromSeconds(3)];
 
     protected override async Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request, CancellationToken cancellationToken
@@ -11,7 +18,16 @@ public class ThrottlingHandler : DelegatingHandler
         await Throttle.WaitAsync(cancellationToken);
         try
         {
-            return await base.SendAsync(request, cancellationToken);
+            for (var attempt = 0; ; attempt++)
+            {
+                var response = await base.SendAsync(request, cancellationToken);
+
+                if (!IsBusy(response.StatusCode) || attempt >= RetryDelays.Length)
+                    return response;
+
+                response.Dispose();
+                await Task.Delay(RetryDelays[attempt], cancellationToken);
+            }
         }
         finally
         {
@@ -27,4 +43,7 @@ public class ThrottlingHandler : DelegatingHandler
             }
         }
     }
+
+    private static bool IsBusy(HttpStatusCode status) =>
+        status is HttpStatusCode.ServiceUnavailable or HttpStatusCode.TooManyRequests;
 }

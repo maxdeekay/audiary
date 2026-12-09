@@ -27,6 +27,9 @@ export default function AlbumTab() {
       try {
         const data = await searchMusic(query.trim());
         setResults(data);
+      } catch {
+        // The API client already shows an error toast.
+        setResults([]);
       } finally {
         setIsLoading(false);
       }

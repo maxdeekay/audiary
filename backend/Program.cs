@@ -25,6 +25,7 @@ builder.Services.AddScoped<IJwtService, JwtService>();
 builder.Services.AddTransient<ThrottlingHandler>();
 builder.Services.AddHttpClient<IMusicService, MusicService>(client =>
 {
+    client.Timeout = TimeSpan.FromSeconds(30);
     client.DefaultRequestHeaders.UserAgent.ParseAdd("Audiary/1.0 (max.assermark@gmail.com)");
 }).AddHttpMessageHandler<ThrottlingHandler>();
 

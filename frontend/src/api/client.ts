@@ -63,7 +63,12 @@ async function apiRequest<T>(options: RequestOptions): Promise<T> {
 
   if (!response.ok) {
     const errorBody = await response.json().catch(() => null);
-    if (response.status !== 401) {
+    if (response.status === 503) {
+      const message =
+        (errorBody as { error?: string } | null)?.error ??
+        "Service is temporarily unavailable, please try again later.";
+      toast.error(message);
+    } else if (response.status !== 401) {
       toast.error("Something went wrong, please try again.");
     }
     throw new ApiError(response.status, response.statusText, errorBody);

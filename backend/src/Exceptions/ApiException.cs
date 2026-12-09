@@ -24,3 +24,8 @@ public class NotFoundException(string message) : ApiException(message)
 {
     public override int StatusCode => 404;
 }
+
+public class ServiceUnavailableException(string message) : ApiException(message)
+{
+    public override int StatusCode => 503;
+}

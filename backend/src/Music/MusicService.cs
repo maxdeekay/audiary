@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Exceptions;
 
 namespace Music;
 
@@ -15,7 +16,7 @@ public class MusicService(HttpClient http) : IMusicService
     public async Task<List<MusicSearchResultDTO>> Search(string query)
     {
         var fullQuery = Uri.EscapeDataString($"{query} AND (primarytype:album OR primarytype:ep)");
-        var response = await http.GetFromJsonAsync<MusicBrainzResponse>(
+        var response = await GetFromMusicBrainz<MusicBrainzResponse>(
             $"https://musicbrainz.org/ws/2/release-group/?query={fullQuery}&fmt=json&limit=30"
         );
 
@@ -37,7 +38,7 @@ public class MusicService(HttpClient http) : IMusicService
 
     public async Task<List<MusicBrainzTrackResult>> FetchTracks(string releaseId)
     {
-        var response = await http.GetFromJsonAsync<MusicBrainzReleaseResponse>(
+        var response = await GetFromMusicBrainz<MusicBrainzReleaseResponse>(
             $"https://musicbrainz.org/ws/2/release/{releaseId}?inc=recordings&fmt=json"
         );
 
@@ -45,6 +46,20 @@ public class MusicService(HttpClient http) : IMusicService
             .SelectMany(m => m.Tracks ?? [])
             .Select(t => new MusicBrainzTrackResult(t.Title, t.Position, t.Length))
             .ToList() ?? [];
+    }
+
+    private async Task<T?> GetFromMusicBrainz<T>(string url)
+    {
+        try
+        {
+            return await http.GetFromJsonAsync<T>(url);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            // Non-success status (e.g. 503 "server is busy") or timeout from MusicBrainz.
+            throw new ServiceUnavailableException(
+                "Music search is temporarily unavailable. Please try again in a moment.");
+        }
     }
 
     private static int? ParseYear(string? date)

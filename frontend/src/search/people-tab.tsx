@@ -29,6 +29,9 @@ export default function PeopleTab() {
       try {
         const data = await searchUsers(query.trim());
         setResults(data);
+      } catch {
+        // The API client already shows an error toast.
+        setResults([]);
       } finally {
         setIsLoading(false);
       }
