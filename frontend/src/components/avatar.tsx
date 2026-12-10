@@ -12,15 +12,18 @@ const sizes = {
 export default function Avatar({
   url,
   size = "md",
+  className,
 }: {
   url: string | null | undefined;
   size?: keyof typeof sizes;
+  className?: string;
 }) {
   return (
-    <div
+    <span
       className={cn(
         "rounded-full bg-muted flex items-center justify-center shrink-0 overflow-hidden",
         sizes[size].circle,
+        className,
       )}
     >
       {url ? (
@@ -28,6 +31,6 @@ export default function Avatar({
       ) : (
         <User className={cn("text-muted-foreground", sizes[size].icon)} />
       )}
-    </div>
+    </span>
   );
 }

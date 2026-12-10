@@ -41,9 +41,13 @@ export default function FeedItemRow({ item }: { item: FeedItem }) {
           {/* Sits above the row's album link so the username opens the profile instead. */}
           <Link
             to={`/users/${item.userId}`}
-            className="relative inline-flex items-center gap-1.5 align-middle font-medium hover:underline"
+            className="relative font-medium hover:underline"
           >
-            <Avatar url={item.avatarUrl} size="xxs" />
+            <Avatar
+              url={item.avatarUrl}
+              size="xxs"
+              className="inline-flex align-middle mr-1.5 -mt-0.5"
+            />
             {item.username}
           </Link>{" "}
           {renderAction(item)}
