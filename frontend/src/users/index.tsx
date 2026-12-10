@@ -7,6 +7,7 @@ import ErrorState from "@/components/error-state";
 import CollectionRow from "@/collections/collection-row";
 import { getCurrentUserId } from "@/lib/auth";
 import { useOwnAvatar } from "./use-own-avatar";
+import AvatarPreview from "./avatar-preview";
 import {
   followUser,
   getUserProfile,
@@ -24,6 +25,7 @@ export default function UserProfile() {
   const [attempt, setAttempt] = useState(0);
   const [isPending, setIsPending] = useState(false);
   const [isAvatarPending, setIsAvatarPending] = useState(false);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const { setAvatarUrl } = useOwnAvatar();
 
@@ -125,6 +127,21 @@ export default function UserProfile() {
               </div>
             )}
           </button>
+        ) : profile.avatarUrl ? (
+          <>
+            <button
+              className="shrink-0 rounded-full cursor-pointer"
+              aria-label="View avatar"
+              onClick={() => setIsPreviewOpen(true)}
+            >
+              <Avatar url={profile.avatarUrl} />
+            </button>
+            <AvatarPreview
+              url={profile.avatarUrl}
+              open={isPreviewOpen}
+              onClose={() => setIsPreviewOpen(false)}
+            />
+          </>
         ) : (
           <Avatar url={profile.avatarUrl} />
         )}
